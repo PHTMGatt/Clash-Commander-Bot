@@ -1,9 +1,11 @@
 // War Oracle: Clash of Clans war intelligence + channel safety tools in one Discord bot.
 const fs = require('fs');
+const path = require('path');
 const { Client, GatewayIntentBits, Events } = require('discord.js');
 const { load } = require('./config');
 const { createClient } = require('./coc');
 const { createWarPoller } = require('./poller');
+const { loadFired, saveFired } = require('./fired');
 const commands = require('./commands');
 
 function main() {
@@ -22,7 +24,12 @@ function main() {
   const sendTo = async (channelId, payload) => (await client.channels.fetch(channelId)).send(payload);
 
   const saveSnapshot = (war) => fs.writeFileSync(commands.snapshotFile(config), JSON.stringify(war, null, 2), 'utf8');
-  const pollWar = createWarPoller({ config, coc, state, sendTo, saveSnapshot });
+  const firedFile = path.join(config.dataDir, 'alerts_sent.json');
+  const pollWar = createWarPoller({
+    config, coc, state, sendTo, saveSnapshot,
+    fired: loadFired(firedFile),
+    saveFired: (fired) => saveFired(firedFile, fired),
+  });
 
   client.once(Events.ClientReady, async () => {
     console.log(`War Oracle online as ${client.user.tag}`);

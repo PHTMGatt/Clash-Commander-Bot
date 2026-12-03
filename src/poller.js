@@ -6,8 +6,8 @@ const { dueThresholds, alertEmbed, alertKey } = require('./war');
 // war's preparation would overwrite the last war's results.
 const SNAPSHOT_STATES = new Set(['inWar', 'warEnded', 'IN_WAR', 'WAR_ENDED']);
 
-// deps: { config, coc, state: { alertsEnabled }, sendTo(channelId, payload), saveSnapshot(war), fired?, log? }
-function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), log = console }) {
+// deps: { config, coc, state: { alertsEnabled }, sendTo(channelId, payload), saveSnapshot(war), fired?, saveFired?(set), log? }
+function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), saveFired = () => {}, log = console }) {
   let polling = false;
   return async function pollWar() {
     if (!state.alertsEnabled || !config.cocToken || !config.clanTag || polling) return;
@@ -30,6 +30,12 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
         // Not posted: un-mark these thresholds so the next poll retries instead of losing the alert.
         for (const t of due) fired.delete(alertKey(config.clanTag, war, t));
         throw e;
+      }
+      // Remember it on disk so a restart doesn't post it again.
+      try {
+        saveFired(fired);
+      } catch (e) {
+        log.warn('Could not save sent alerts:', e.message);
       }
     } catch (e) {
       if (e.status !== 404) log.warn('War poll failed:', e.message);

@@ -125,3 +125,30 @@ test('commands: replies still go out when Discord accepts them', async () => {
   assert.match(replies[0], /Online/);
   assert.match(replies[1], /Posted in <#chan>/);
 });
+
+test('poller: an alert already posted before a restart is not posted again', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { loadFired, saveFired } = require('../src/fired');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'war-oracle-')), 'alerts_sent.json');
+  const war = warEndingIn(100);
+  const run = async () => {
+    const sent = [];
+    const poll = createWarPoller({
+      config: { cocToken: 'stub', clanTag: '%23ABC', alertsChannelId: 'alerts', alertMinutes: [720, 120, 30] },
+      coc: { currentWar: async () => war },
+      state: { alertsEnabled: true },
+      sendTo: async (_c, payload) => sent.push(payload.embeds[0].toJSON().title),
+      saveSnapshot: () => {},
+      fired: loadFired(file),
+      saveFired: (fired) => saveFired(file, fired),
+      log: { warn: () => {} },
+    });
+    await poll();
+    return sent;
+  };
+  assert.equal((await run()).length, 1); // first start: one alert
+  assert.deepEqual(await run(), []); // "restart": same war, nothing new
+  assert.equal(loadFired(path.join(path.dirname(file), 'missing.json')).size, 0);
+});
