@@ -1,0 +1,42 @@
+// War poll loop body: fetch the current war, save the snapshot, post threshold alerts.
+// Kept out of index.js so it can be tested with stub clients (no Discord, no Clash API).
+const { dueThresholds, alertEmbed, alertKey } = require('./war');
+
+// Only these states carry attack data worth keeping for /war stats. Saving notInWar or the next
+// war's preparation would overwrite the last war's results.
+const SNAPSHOT_STATES = new Set(['inWar', 'warEnded', 'IN_WAR', 'WAR_ENDED']);
+
+// deps: { config, coc, state: { alertsEnabled }, sendTo(channelId, payload), saveSnapshot(war), fired?, log? }
+function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), log = console }) {
+  let polling = false;
+  return async function pollWar() {
+    if (!state.alertsEnabled || !config.cocToken || !config.clanTag || polling) return;
+    polling = true;
+    try {
+      const war = await coc.currentWar();
+      if (SNAPSHOT_STATES.has(war?.state)) saveSnapshot(war);
+      const due = dueThresholds({ war, clanTag: config.clanTag, thresholds: config.alertMinutes, fired });
+      if (!due.length) return;
+      if (!config.alertsChannelId) {
+        log.warn('WAR_ALERTS_CHANNEL_ID not set: alerts due but nowhere to post.');
+        return;
+      }
+      // Several thresholds can be due at once (bot started late or restarted mid-war): post one alert
+      // for the closest threshold instead of a burst whose "720m left" title is already wrong.
+      const threshold = Math.min(...due);
+      try {
+        await sendTo(config.alertsChannelId, { embeds: [alertEmbed(war, threshold)] });
+      } catch (e) {
+        // Not posted: un-mark these thresholds so the next poll retries instead of losing the alert.
+        for (const t of due) fired.delete(alertKey(config.clanTag, war, t));
+        throw e;
+      }
+    } catch (e) {
+      if (e.status !== 404) log.warn('War poll failed:', e.message);
+    } finally {
+      polling = false;
+    }
+  };
+}
+
+module.exports = { createWarPoller, SNAPSHOT_STATES };

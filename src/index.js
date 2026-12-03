@@ -3,7 +3,7 @@ const fs = require('fs');
 const { Client, GatewayIntentBits, Events } = require('discord.js');
 const { load } = require('./config');
 const { createClient } = require('./coc');
-const { dueThresholds, alertEmbed } = require('./war');
+const { createWarPoller } = require('./poller');
 const commands = require('./commands');
 
 function main() {
@@ -18,26 +18,11 @@ function main() {
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
   const coc = createClient({ token: config.cocToken, clanTag: config.clanTag });
   const state = { alertsEnabled: true };
-  const fired = new Set();
 
   const sendTo = async (channelId, payload) => (await client.channels.fetch(channelId)).send(payload);
 
-  let polling = false;
-  async function pollWar() {
-    if (!state.alertsEnabled || !config.cocToken || !config.clanTag || polling) return;
-    polling = true;
-    try {
-      const war = await coc.currentWar();
-      fs.writeFileSync(commands.snapshotFile(config), JSON.stringify(war, null, 2), 'utf8');
-      const due = dueThresholds({ war, clanTag: config.clanTag, thresholds: config.alertMinutes, fired });
-      if (due.length && !config.alertsChannelId) console.warn('WAR_ALERTS_CHANNEL_ID not set: alerts due but nowhere to post.');
-      else for (const t of due) await sendTo(config.alertsChannelId, { embeds: [alertEmbed(war, t)] });
-    } catch (e) {
-      if (e.status !== 404) console.warn('War poll failed:', e.message);
-    } finally {
-      polling = false;
-    }
-  }
+  const saveSnapshot = (war) => fs.writeFileSync(commands.snapshotFile(config), JSON.stringify(war, null, 2), 'utf8');
+  const pollWar = createWarPoller({ config, coc, state, sendTo, saveSnapshot });
 
   client.once(Events.ClientReady, async () => {
     console.log(`War Oracle online as ${client.user.tag}`);
@@ -53,7 +38,10 @@ function main() {
   });
 
   client.on(Events.InteractionCreate, (interaction) => {
-    if (interaction.isChatInputCommand()) commands.handle(interaction, { config, coc, state, sendTo });
+    if (!interaction.isChatInputCommand()) return;
+    // handle() catches its own errors; this is the last guard so one bad interaction can never
+    // become an unhandled rejection that takes the whole bot down.
+    commands.handle(interaction, { config, coc, state, sendTo }).catch((err) => console.error('Interaction failed:', err));
   });
 
   client.login(config.discordToken);

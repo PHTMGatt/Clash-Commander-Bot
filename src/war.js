@@ -68,6 +68,11 @@ function warId(clanTag, war) {
   return `${clanTag}_${war.startTime || war.preparationStartTime || 'unknown'}`;
 }
 
+// Key stored in `fired` for one threshold of one war.
+function alertKey(clanTag, war, threshold) {
+  return `${warId(clanTag, war)}:${threshold}`;
+}
+
 // Thresholds (minutes) that are due now and not fired yet. Mutates `fired` so each alert is once per war.
 function dueThresholds({ war, clanTag, thresholds, fired, now = Date.now() }) {
   if (war.state !== 'inWar' && war.state !== 'IN_WAR') return [];
@@ -75,10 +80,9 @@ function dueThresholds({ war, clanTag, thresholds, fired, now = Date.now() }) {
   if (!end) return [];
   const minutesLeft = (end.getTime() - now) / 60000;
   if (!remainingAttacks(war).remaining.length) return [];
-  const id = warId(clanTag, war);
   const due = [];
   for (const t of thresholds) {
-    const key = `${id}:${t}`;
+    const key = alertKey(clanTag, war, t);
     if (minutesLeft <= t && !fired.has(key)) {
       fired.add(key);
       due.push(t);
@@ -94,4 +98,4 @@ function alertEmbed(war, threshold) {
     .setDescription(`Time left: ${relTime(war.endTime)}\n\n**Still has attacks:**\n${listText(remaining, 'left', '')}`);
 }
 
-module.exports = { parseTime, relTime, remainingAttacks, warStatusEmbed, warStatsEmbed, warId, dueThresholds, alertEmbed };
+module.exports = { parseTime, relTime, remainingAttacks, warStatusEmbed, warStatsEmbed, warId, alertKey, dueThresholds, alertEmbed };
