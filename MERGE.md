@@ -1,0 +1,32 @@
+# Clash Commander merge plan (2026-12-04)
+
+Bryen's direction is two bots only: **Gandalf the White** and **Clash Commander**. Clash Commander keeps its Discord identity and becomes a competitive player companion that works in any clan.
+
+## Final repo and code base
+
+- **Code base: War-Oracle-Bot.** It already held everything Clash Commander did, plus tests, CI, security workflows, restart-safe alerts and the Pi installer. The old Clash-Commander-Bot repo is gone from GitHub (404). The only copy is the local folder `D:/Code/Clash-Commander-Bot` (6 basic commands, all already ported). Keep it as history and don't build on it.
+- **Branch:** `gw/clash-commander-1204` in `D:/Code/_wt/clash-commander-1204`. It's War Oracle's `claude-forge` plus `/status` (29a55e4, folded in; the separate War Oracle push is cancelled) plus the player companion and Pi files. Local only.
+- **Repo name (Bryen's step, later):** rename GitHub `War-Oracle-Bot` to `Clash-Commander-Bot`. The name is free now that the old repo is gone, and GitHub redirects the old URLs. Then update the CI badge and raspbi-pilot's `War-Oracle-Bot` paths and unit name.
+
+## How the Clash Commander identity runs it
+
+The Discord identity is the **application**, not the code. The same code runs as Clash Commander once it logs in with Clash Commander's token:
+1. In the Developer Portal for the **Clash Commander** app (client 1373178255120666674), reset the bot token. This is Bryen's step. Then put it in `.env` as `DISCORD_TOKEN` on the host. Tokens never go to chat, git, Mongo or Notion.
+2. Invite Clash Commander to the servers with scopes `bot applications.commands` and View Channel and Send Messages, plus Manage Channels and Manage Messages only where the channel tools are wanted. No Administrator.
+3. Start the bot. It registers its slash commands on startup (set `GUILD_ID` for instant registration in one server).
+4. Stop the War Oracle service, so there aren't two copies, and retire the War Oracle app later (Bryen's call; nothing is deleted).
+5. Make a new COC_TOKEN key for the Pi's public IP.
+
+## What's carried over, what's new
+
+- **From War Oracle:** `/war status|stats|alerts`, threshold alerts (deduplicated across restarts), snapshot, `/ping`.
+- **From the original Clash Commander:** `/lockdown`, `/unlock`, `/cleanup`, `/whoami`, `/status`. Clash Commander had no permission checks on these; they're gated now.
+- **New (player companion, official API endpoints):** `/link` (`GET /players/{tag}`, with optional `POST /players/{tag}/verifytoken`), `/unlink`, `/me`, `/player`, `/mywar` (`/clans/{tag}/currentwar`, falling back to the CWL round), `/cwl` (`/clans/{tag}/currentwar/leaguegroup` and `/clanwarleagues/wars/{warTag}`), `/progress` (level snapshots), `/remind` (DM attack reminders that work for any linked account's clan).
+- **Pi:** `deploy/clash-commander.service`, `Dockerfile`, `deploy/env.example` (no secrets), `src/health.js` heartbeat check, memory caps.
+
+## Open
+
+- **Black Death Discord study:** needs Bryen's logged-in Discord. Skipped; to do when he can.
+- **Ideas not built:** a clan-agnostic war summary channel post, Capital Raid weekend stats (`/clans/{tag}/capitalraidseasons`), and a per-TH max-level table so `/progress` can show "what's left" (the API's `maxLevel` is the game max, not the TH cap).
+- **Not verified live:** Discord, the Clash API, the Pi, Docker build and RSS on a Pi.
+- **Bryen's steps:** token swap, repo rename, push and merge, Pi install, and retiring War Oracle, Captain Hook and the old apps.

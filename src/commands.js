@@ -1,8 +1,10 @@
-// One command set: war tools (from War Oracle) plus channel safety tools (from Clash Commander).
+// Clash Commander: one command set. Home-clan war tools and channel safety tools, plus the
+// clan-agnostic player companion (./companion.js).
 const fs = require('fs');
 const path = require('path');
 const { SlashCommandBuilder, PermissionFlagsBits, PermissionsBitField, MessageFlags } = require('discord.js');
 const { warStatusEmbed, warStatsEmbed } = require('./war');
+const companion = require('./companion');
 
 const startedAt = Date.now();
 
@@ -11,7 +13,7 @@ const definitions = [
   new SlashCommandBuilder().setName('status').setDescription('Bot health: uptime, war polling and alerts'),
   new SlashCommandBuilder()
     .setName('war')
-    .setDescription('War tools for Clash of Clans')
+    .setDescription('Home clan war tools (needs CLAN_TAG)')
     .addSubcommand((s) => s.setName('status').setDescription('Post current war status'))
     .addSubcommand((s) =>
       s
@@ -43,7 +45,7 @@ const definitions = [
     .setDescription('Show the bot identity and permissions in this server')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false),
-].map((c) => c.toJSON());
+].map((c) => c.toJSON()).concat(companion.definitions);
 
 // Discord already hides these from members without the permission; this is the server-side check.
 function requires(interaction, flag) {
@@ -71,7 +73,7 @@ function statusEmbed({ config, state, now = Date.now(), started = startedAt, nod
   if (!warReady) poll = 'Off (COC_TOKEN or CLAN_TAG missing)';
   else if (lp) poll = lp.ok ? `OK ${ago(now - lp.at)} (${lp.warState})` : `Failed ${ago(now - lp.at)}: ${lp.error}`;
   return {
-    title: '🛠 War Oracle status',
+    title: '🛠 Clash Commander status',
     color: lp && !lp.ok ? 0xe5534b : 0x2ea043,
     fields: [
       { name: 'Status', value: '🟢 Online', inline: true },
@@ -100,6 +102,8 @@ async function handle(interaction, ctx) {
     if (config.commandsChannelId && interaction.channelId !== config.commandsChannelId) {
       return await interaction.reply({ content: `Use commands in <#${config.commandsChannelId}>.`, ...eph });
     }
+
+    if (await companion.handleCompanion(interaction, ctx)) return;
 
     switch (interaction.commandName) {
       case 'ping': {
