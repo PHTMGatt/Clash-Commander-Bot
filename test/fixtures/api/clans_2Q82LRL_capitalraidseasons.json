@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "state": "ongoing", "startTime": "{{-4240m}}", "endTime": "{{+80m}}",
+      "capitalTotalLoot": 612400, "raidsCompleted": 3, "totalAttacks": 21, "enemyDistrictsDestroyed": 19,
+      "offensiveReward": 0, "defensiveReward": 0,
+      "members": [
+        { "tag": "#8YQ2LRG", "name": "Thorin", "attacks": 6, "attackLimit": 5, "bonusAttackLimit": 1, "capitalResourcesLooted": 201300 },
+        { "tag": "#PYL9Q02", "name": "Gimli", "attacks": 6, "attackLimit": 5, "bonusAttackLimit": 1, "capitalResourcesLooted": 188700 },
+        { "tag": "#2PP0JC8", "name": "Bryen", "attacks": 4, "attackLimit": 5, "bonusAttackLimit": 1, "capitalResourcesLooted": 142900 },
+        { "tag": "#9RJC0UV", "name": "Eowyn", "attacks": 5, "attackLimit": 5, "bonusAttackLimit": 0, "capitalResourcesLooted": 79500 }
+      ]
+    }
+  ],
+  "paging": { "cursors": {} }
+}

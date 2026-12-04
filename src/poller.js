@@ -7,16 +7,16 @@ const { dueThresholds, alertEmbed, alertKey } = require('./war');
 const SNAPSHOT_STATES = new Set(['inWar', 'warEnded', 'IN_WAR', 'WAR_ENDED']);
 
 // deps: { config, coc, state: { alertsEnabled, lastPoll? }, sendTo(channelId, payload), saveSnapshot(war), fired?, saveFired?(set), log? }
-function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), saveFired = () => {}, log = console }) {
+function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), saveFired = () => {}, log = console, now = () => Date.now() }) {
   let polling = false;
   return async function pollWar() {
     if (!state.alertsEnabled || !config.cocToken || !config.clanTag || polling) return;
     polling = true;
     try {
       const war = await coc.currentWar();
-      state.lastPoll = { at: Date.now(), ok: true, warState: war?.state || 'unknown' };
+      state.lastPoll = { at: now(), ok: true, warState: war?.state || 'unknown' };
       if (SNAPSHOT_STATES.has(war?.state)) saveSnapshot(war);
-      const due = dueThresholds({ war, clanTag: config.clanTag, thresholds: config.alertMinutes, fired });
+      const due = dueThresholds({ war, clanTag: config.clanTag, thresholds: config.alertMinutes, fired, now: now() });
       if (!due.length) return;
       if (!config.alertsChannelId) {
         log.warn('WAR_ALERTS_CHANNEL_ID not set: alerts due but nowhere to post.');
@@ -40,10 +40,15 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
       }
     } catch (e) {
       // /status shows the last poll. A 404 is "no war", not a failure.
+      const wasMaintenance = state.lastPoll?.error === 'game maintenance';
       state.lastPoll = e.status === 404
-        ? { at: Date.now(), ok: true, warState: 'notInWar' }
-        : { at: Date.now(), ok: false, error: e.status ? `HTTP ${e.status}` : 'request failed' };
-      if (e.status !== 404) log.warn('War poll failed:', e.message);
+        ? { at: now(), ok: true, warState: 'notInWar' }
+        : e.status === 503
+          ? { at: now(), ok: false, error: 'game maintenance' }
+          : { at: now(), ok: false, error: e.status > 0 ? `HTTP ${e.status}` : 'request failed' };
+      // Maintenance can last an hour: say it once, not every poll.
+      if (e.status === 503) { if (!wasMaintenance) log.warn('Clash of Clans is in maintenance; polling continues quietly.'); }
+      else if (e.status !== 404) log.warn('War poll failed:', e.message);
     } finally {
       polling = false;
     }

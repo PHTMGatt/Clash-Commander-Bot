@@ -1,0 +1,19 @@
+{
+  "tag": "#2PP0JC8", "name": "Bryen", "townHallLevel": 16, "expLevel": 240, "trophies": 5100, "bestTrophies": 5600,
+  "warStars": 900, "attackWins": 40, "defenseWins": 3, "role": "coLeader", "warPreference": "in",
+  "donations": 1840, "donationsReceived": 920, "clanCapitalContributions": 1250000,
+  "clan": { "tag": "#2Q82LRL", "name": "Iron Wolves", "clanLevel": 21 },
+  "achievements": [
+    { "name": "Friend in Need", "stars": 3, "value": 250000, "target": 25000, "village": "home" },
+    { "name": "Games Champion", "stars": 3, "value": 184000, "target": 100000, "village": "home" },
+    { "name": "Aggressive Capitalism", "stars": 3, "value": 9800000, "target": 3000000, "village": "clanCapital" }
+  ],
+  "heroes": [
+    { "name": "Barbarian King", "level": 90, "maxLevel": 100, "village": "home" },
+    { "name": "Archer Queen", "level": 92, "maxLevel": 100, "village": "home" },
+    { "name": "Battle Machine", "level": 30, "maxLevel": 35, "village": "builderBase" }
+  ],
+  "troops": [ { "name": "Dragon", "level": 10, "maxLevel": 12, "village": "home" }, { "name": "Electro Dragon", "level": 6, "maxLevel": 7, "village": "home" } ],
+  "spells": [ { "name": "Rage Spell", "level": 6, "maxLevel": 6, "village": "home" } ],
+  "heroEquipment": [ { "name": "Giant Gauntlet", "level": 18, "maxLevel": 27, "village": "home" } ]
+}

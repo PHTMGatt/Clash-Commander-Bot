@@ -5,6 +5,8 @@ const path = require('path');
 const { SlashCommandBuilder, PermissionFlagsBits, PermissionsBitField, MessageFlags } = require('discord.js');
 const { warStatusEmbed, warStatsEmbed } = require('./war');
 const companion = require('./companion');
+const { friendlyError } = require('./errors');
+const { isOwner } = require('./owner');
 
 const startedAt = Date.now();
 
@@ -36,10 +38,11 @@ const definitions = [
     .setDMPermission(false),
   new SlashCommandBuilder()
     .setName('cleanup')
-    .setDescription('Delete recent bot messages in this channel')
+    .setDescription('Bot owner only: delete recent bot messages in this channel')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
     .setDMPermission(false)
-    .addIntegerOption((o) => o.setName('count').setDescription('How many (default 20)').setMinValue(1).setMaxValue(50)),
+    .addIntegerOption((o) => o.setName('count').setDescription('How many (default 20)').setMinValue(1).setMaxValue(50))
+    .addBooleanOption((o) => o.setName('confirm').setDescription('Really delete (cannot be undone). Without it you get a preview.')),
   new SlashCommandBuilder()
     .setName('whoami')
     .setDescription('Show the bot identity and permissions in this server')
@@ -50,6 +53,11 @@ const definitions = [
 // Discord already hides these from members without the permission; this is the server-side check.
 function requires(interaction, flag) {
   return interaction.memberPermissions?.has(flag) ?? false;
+}
+
+// Server moderators with the permission, or the bot owner.
+function allowed(interaction, ctx, flag) {
+  return requires(interaction, flag) || isOwner(ctx.config, interaction.user?.id);
 }
 
 const ago = (ms) => {
@@ -66,15 +74,26 @@ const duration = (ms) => {
 
 // /status (from Clash Commander), extended with what matters for War Oracle. Pure, for tests.
 // Never includes tokens or the clan tag.
-function statusEmbed({ config, state, now = Date.now(), started = startedAt, nodeVersion = process.version }) {
+function statusEmbed({ config, state, now = Date.now(), started = startedAt, nodeVersion = process.version, api = null, linked = null }) {
   const warReady = Boolean(config.cocToken && config.clanTag);
   const lp = state.lastPoll;
   let poll = 'Not polled yet';
   if (!warReady) poll = 'Off (COC_TOKEN or CLAN_TAG missing)';
   else if (lp) poll = lp.ok ? `OK ${ago(now - lp.at)} (${lp.warState})` : `Failed ${ago(now - lp.at)}: ${lp.error}`;
+  let apiLine = null;
+  if (api) {
+    if (!config.cocToken) apiLine = 'Off (COC_TOKEN missing)';
+    else if (api.maintenance) apiLine = '🟠 Game maintenance';
+    else if (api.lastError && api.lastError.at > api.lastOkAt) apiLine = `🔴 Last call failed ${ago(now - api.lastError.at)} (${api.lastError.status === -1 ? 'network' : `HTTP ${api.lastError.status}`})`;
+    else if (api.lastOkAt) apiLine = `🟢 OK ${ago(now - api.lastOkAt)} · ${api.calls} calls, ${api.retries} retries`;
+    else apiLine = 'No calls yet';
+  }
+  const extra = [];
+  if (apiLine) extra.push({ name: 'Clash API', value: apiLine, inline: false });
+  if (linked !== null) extra.push({ name: 'Linked accounts', value: String(linked), inline: true });
   return {
     title: '🛠 Clash Commander status',
-    color: lp && !lp.ok ? 0xe5534b : 0x2ea043,
+    color: (lp && !lp.ok) || api?.maintenance ? 0xe5534b : 0x2ea043,
     fields: [
       { name: 'Status', value: '🟢 Online', inline: true },
       { name: 'Uptime', value: duration(now - started), inline: true },
@@ -82,6 +101,7 @@ function statusEmbed({ config, state, now = Date.now(), started = startedAt, nod
       { name: 'War polling', value: poll, inline: false },
       { name: 'Alerts', value: `${state.alertsEnabled ? 'On' : 'Off'}${config.alertsChannelId ? '' : ' (no alerts channel set)'}`, inline: true },
       { name: 'Poll every', value: `${config.pollSeconds}s`, inline: true },
+      ...extra,
     ],
   };
 }
@@ -112,16 +132,24 @@ async function handle(interaction, ctx) {
       }
 
       case 'status':
-        return await interaction.reply({ embeds: [statusEmbed({ config, state: ctx.state })], ...eph });
+        return await interaction.reply({
+          embeds: [statusEmbed({ config, state: ctx.state, api: ctx.coc.health?.() ?? null, linked: ctx.links?.allAccounts?.().length ?? null })],
+          ...eph,
+        });
 
       case 'war': {
         await interaction.deferReply(eph);
         const sub = interaction.options.getSubcommand();
 
         if (sub === 'alerts') {
+          // Changes behaviour for the whole server: moderators or the bot owner only.
+          if (!allowed(interaction, ctx, PermissionFlagsBits.ManageGuild)) return await interaction.editReply('You need Manage Server (or be the bot owner) to change war alerts.');
           const mode = interaction.options.getString('mode', true);
           ctx.state.alertsEnabled = mode === 'on';
-          return await interaction.editReply(`✅ War alerts are **${mode.toUpperCase()}** (until the bot restarts).`);
+          let kept = ' It is saved and survives restarts.';
+          try { ctx.saveSettings?.({ alertsEnabled: ctx.state.alertsEnabled }); } catch { kept = ' (Could not save it: it lasts until the bot restarts.)'; }
+          if (!ctx.saveSettings) kept = '';
+          return await interaction.editReply(`✅ War alerts are **${mode.toUpperCase()}**.${kept}`);
         }
 
         if (sub === 'stats') {
@@ -140,31 +168,35 @@ async function handle(interaction, ctx) {
           await ctx.sendTo(target, { embeds: [warStatusEmbed(war)] });
         } catch (e) {
           if (e.status === 404) return await interaction.editReply('⚠️ No active war right now.');
-          if (e.status === 403) return await interaction.editReply('❌ Clash API refused the key (check the key and its allowed IP).');
-          return await interaction.editReply(`❌ ${e.message}`);
+          if (e.status === undefined) throw e; // Discord could not post: handled by the outer catch
+          return await interaction.editReply(`❌ ${friendlyError(e)}`);
         }
         return await interaction.editReply(`✅ Posted in <#${target}>${war.state === 'notInWar' ? ' (no active war)' : ''}.`);
       }
 
       case 'lockdown':
       case 'unlock': {
-        if (!requires(interaction, PermissionFlagsBits.ManageChannels)) return await interaction.reply({ content: 'You need Manage Channels.', ...eph });
+        if (!allowed(interaction, ctx, PermissionFlagsBits.ManageChannels)) return await interaction.reply({ content: 'You need Manage Channels.', ...eph });
         const lock = interaction.commandName === 'lockdown';
         await interaction.channel.permissionOverwrites.edit(interaction.guild.roles.everyone, { SendMessages: lock ? false : null });
         return await interaction.reply({ content: lock ? '🔒 Channel locked.' : '🔓 Channel unlocked.', ...eph });
       }
 
       case 'cleanup': {
-        if (!requires(interaction, PermissionFlagsBits.ManageMessages)) return await interaction.reply({ content: 'You need Manage Messages.', ...eph });
+        // Deleting messages cannot be undone: bot owner only, and only with confirm:true.
+        if (!isOwner(config, interaction.user?.id)) return await interaction.reply({ content: 'Only the bot owner can delete messages with this command. Nothing was deleted.', ...eph });
         const count = interaction.options.getInteger('count') ?? 20;
         const messages = await interaction.channel.messages.fetch({ limit: 100 });
         const mine = messages.filter((m) => m.author.id === interaction.client.user.id).first(count);
+        if (!interaction.options.getBoolean?.('confirm')) {
+          return await interaction.reply({ content: `Preview: this would delete ${mine.length} of my messages here, permanently. Run it again with \`confirm:True\` to do it.`, ...eph });
+        }
         const deleted = mine.length ? await interaction.channel.bulkDelete(mine, true) : { size: 0 };
         return await interaction.reply({ content: `🧹 Deleted ${deleted.size} of my messages.`, ...eph });
       }
 
       case 'whoami': {
-        if (!requires(interaction, PermissionFlagsBits.ManageGuild)) return await interaction.reply({ content: 'You need Manage Server.', ...eph });
+        if (!allowed(interaction, ctx, PermissionFlagsBits.ManageGuild)) return await interaction.reply({ content: 'You need Manage Server.', ...eph });
         const me = interaction.guild.members.me;
         const perms = new PermissionsBitField(me.permissions).toArray().join(', ');
         return await interaction.reply({
@@ -194,4 +226,4 @@ async function handle(interaction, ctx) {
   }
 }
 
-module.exports = { definitions, handle, snapshotFile, statusEmbed };
+module.exports = { definitions, handle, snapshotFile, statusEmbed, allowed };

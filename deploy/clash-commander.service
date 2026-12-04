@@ -1,6 +1,7 @@
 # systemd unit for a Raspberry Pi (or any Linux host). Install:
+#   full steps: docs/PI.md
 #   sudo cp deploy/clash-commander.service /etc/systemd/system/
-#   edit User= and the /opt/bots paths, then:
+#   edit User= and the /opt/bots paths if yours differ, then:
 #   sudo systemctl daemon-reload && sudo systemctl enable --now clash-commander
 # Health: `systemctl status clash-commander` plus the timer-free check `node src/health.js` (exit 0 = fresh).
 [Unit]
@@ -19,6 +20,11 @@ ExecStart=/usr/bin/node --max-old-space-size=96 src/index.js
 ExecStartPost=/bin/sh -c 'sleep 20; /usr/bin/node /opt/bots/Clash-Commander-Bot/src/health.js >/dev/null || true'
 Restart=always
 RestartSec=10
+# Exit 78 = configuration problem (missing or refused token): restarting cannot fix it, so don't loop.
+RestartPreventExitStatus=78
+# Stop/reboot: SIGTERM, the bot finishes its current pass and logs out (max ~12s), then SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=20
 MemoryMax=192M
 CPUQuota=50%
 # Hardening: only its data folder is writable; outbound network only.

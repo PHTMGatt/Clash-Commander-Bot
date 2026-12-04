@@ -1,6 +1,7 @@
 // Single place that reads environment variables. Tokens come from env only, never from files in git.
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
+const { parseOwnerIds } = require('./owner');
 
 // Accepts "#ABC123", "%23ABC123" or "ABC123"; returns the URL-encoded tag for the API, or "".
 function normalizeClanTag(raw) {
@@ -18,6 +19,11 @@ function parseMinutes(raw) {
     .sort((a, b) => b - a);
 }
 
+function intIn(raw, fallback, min, max) {
+  const n = Number(raw);
+  return raw !== undefined && raw !== '' && Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
 function load(env = process.env) {
   const pollSeconds = Number(env.POLL_SECONDS || 180);
   if (!Number.isFinite(pollSeconds) || pollSeconds < 30) throw new Error('POLL_SECONDS must be a number >= 30');
@@ -33,6 +39,12 @@ function load(env = process.env) {
     statsChannelId: env.WAR_STATS_CHANNEL_ID || '',
     pollSeconds,
     alertMinutes: parseMinutes(env.ALERT_MINUTES),
+    // Bot owner(s) for sensitive commands; empty = the Discord application's owner.
+    ownerIds: parseOwnerIds(env.OWNER_IDS),
+    gamesSchedule: {
+      startDay: intIn(env.GAMES_START_DAY, 22, 1, 28),
+      endDay: intIn(env.GAMES_END_DAY, 28, 1, 31),
+    },
     dataDir: env.DATA_DIR || path.join(__dirname, '..', 'data'),
   };
 }

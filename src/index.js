@@ -1,73 +1,95 @@
 // Clash Commander: competitive Clash of Clans player companion + home-clan war alerts + channel tools.
-const fs = require('fs');
-const path = require('path');
+// Tokens come from the environment only (see deploy/env.example). Nothing here prints them.
 const { Client, GatewayIntentBits, Events } = require('discord.js');
 const { load } = require('./config');
 const { createClient } = require('./coc');
-const { createWarPoller } = require('./poller');
-const { loadFired, saveFired } = require('./fired');
-const commands = require('./commands');
-const { createLinks } = require('./links');
-const { createReminders } = require('./reminders');
-const { writeHeartbeat } = require('./health');
+const { createApp } = require('./app');
+const { appOwnerIds } = require('./owner');
+const { installLogRedaction } = require('./redact');
 
 function main() {
-  const config = load();
+  let config;
+  try {
+    config = load();
+  } catch (e) {
+    console.error(`Configuration error: ${e.message}`);
+    process.exit(78); // EX_CONFIG: systemd will not restart-loop on this (see the unit file)
+  }
+  installLogRedaction([config.discordToken, config.cocToken]);
   if (!config.discordToken) {
-    console.error('DISCORD_TOKEN is not set. Put it in .env or the process environment.');
-    process.exit(1);
+    console.error('DISCORD_TOKEN is not set. Put it in .env or the process environment, then run `npm run preflight`.');
+    process.exit(78);
   }
   if (!config.cocToken) console.warn('COC_TOKEN missing: all Clash features are disabled.');
   else if (!config.clanTag) console.warn('CLAN_TAG not set: home-clan /war and channel alerts are off; the player companion still works.');
 
-  fs.mkdirSync(config.dataDir, { recursive: true });
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
   const coc = createClient({ token: config.cocToken, clanTag: config.clanTag });
-  const state = { alertsEnabled: true };
-  const links = createLinks(path.join(config.dataDir, 'links.json'));
-
-  const sendTo = async (channelId, payload) => (await client.channels.fetch(channelId)).send(payload);
-
-  const saveSnapshot = (war) => fs.writeFileSync(commands.snapshotFile(config), JSON.stringify(war, null, 2), 'utf8');
-  const firedFile = path.join(config.dataDir, 'alerts_sent.json');
-  const pollWar = createWarPoller({
-    config, coc, state, sendTo, saveSnapshot,
-    fired: loadFired(firedFile),
-    saveFired: (fired) => saveFired(firedFile, fired),
+  const app = createApp({
+    config, coc,
+    sendTo: async (channelId, payload) => (await client.channels.fetch(channelId)).send(payload),
+    sendDM: async (userId, content) => (await client.users.fetch(userId)).send({ content, allowedMentions: { parse: [] } }),
   });
 
+  let timer = null;
   client.once(Events.ClientReady, async () => {
     console.log(`Clash Commander online as ${client.user.tag}`);
     try {
-      if (config.guildId) await (await client.guilds.fetch(config.guildId)).commands.set(commands.definitions);
-      else await client.application.commands.set(commands.definitions);
-      console.log('Slash commands registered');
+      if (config.guildId) await (await client.guilds.fetch(config.guildId)).commands.set(app.definitions);
+      else await client.application.commands.set(app.definitions);
+      console.log(`Slash commands registered (${app.definitions.length})`);
     } catch (err) {
       console.error('Could not register slash commands:', err.message);
     }
-    const remindFired = loadFired(path.join(config.dataDir, 'reminders_sent.json'));
-    const remind = createReminders({
-      coc, links, fired: remindFired,
-      saveFired: (f) => saveFired(path.join(config.dataDir, 'reminders_sent.json'), f),
-      sendDM: async (userId, content) => (await client.users.fetch(userId)).send({ content, allowedMentions: { parse: [] } }),
-    });
-    const tick = async () => {
-      await pollWar();
-      if (config.cocToken) await remind().catch((e) => console.warn('Reminders failed:', e.message));
-      writeHeartbeat(config.dataDir); // read by `npm run health` (systemd/Docker health check)
-    };
-    tick();
-    setInterval(tick, config.pollSeconds * 1000);
+    if (!config.ownerIds.length) {
+      try {
+        config.ownerIds = appOwnerIds(await client.application.fetch());
+      } catch (err) {
+        console.warn('Could not read the application owner; owner-only commands stay locked. Set OWNER_IDS.', err.message);
+      }
+    }
+    app.tick();
+    timer = setInterval(() => app.tick(), config.pollSeconds * 1000);
   });
 
   client.on(Events.InteractionCreate, (interaction) => {
     if (!interaction.isChatInputCommand()) return;
     // handle() catches its own errors; this is the last guard so one bad interaction can never
     // become an unhandled rejection that takes the whole bot down.
-    commands.handle(interaction, { config, coc, state, sendTo, links }).catch((err) => console.error('Interaction failed:', err));
+    app.handle(interaction).catch((err) => console.error('Interaction failed:', err));
+  });
+  client.on(Events.Error, (err) => console.error('Discord client error:', err.message));
+  client.on(Events.ShardDisconnect, (ev) => console.warn(`Discord disconnected (code ${ev?.code}); discord.js will reconnect.`));
+
+  // Graceful shutdown: systemd sends SIGTERM on stop/restart/reboot; Ctrl+C sends SIGINT.
+  let closing = false;
+  async function shutdown(signal, code = 0) {
+    if (closing) return;
+    closing = true;
+    console.log(`${signal}: shutting down`);
+    const hard = setTimeout(() => process.exit(code || 1), 12000);
+    hard.unref();
+    clearInterval(timer);
+    try { await app.stop(); } catch { /* keep going */ }
+    try { await client.destroy(); } catch { /* keep going */ }
+    process.exit(code);
+  }
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  // A stray rejection is logged, not fatal. A real exception leaves the process in an unknown
+  // state: log, exit 1, and let systemd/Docker restart it cleanly.
+  process.on('unhandledRejection', (reason) => console.error('Unhandled rejection:', reason));
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught exception:', err);
+    shutdown('uncaughtException', 1);
   });
 
-  client.login(config.discordToken);
+  client.login(config.discordToken).catch((err) => {
+    // TokenInvalid / disallowed intents are configuration problems: do not restart-loop on them.
+    const bad = err?.code === 'TokenInvalid' || err?.code === 'DisallowedIntents';
+    console.error(bad ? 'Discord refused the bot token. Reset it in the Developer Portal and update DISCORD_TOKEN.' : `Discord login failed: ${err?.message}`);
+    process.exit(bad ? 78 : 1);
+  });
 }
 
 if (require.main === module) main();

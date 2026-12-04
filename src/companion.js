@@ -1,9 +1,15 @@
 // Player companion commands: useful in any clan, for any linked account. Official CoC API only.
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const { displayTag, normalizeTag } = require('./tags');
 const { playerEmbed, snapshotOf, progressSince, myWarLine } = require('./player');
 const { clanCwlWars, cwlSummary } = require('./cwl');
 const { liveWar } = require('./reminders');
+const { raidSummary } = require('./raids');
+const { donationBoard } = require('./donations');
+const { gamesEmbed } = require('./games');
+const { callsEmbed } = require('./calls');
+const { friendlyError } = require('./errors');
+const { isOwner } = require('./owner');
 
 const tagOpt = (required) => (o) => o.setName('tag').setDescription('Player tag, e.g. #2PP0JC8').setRequired(required).setMaxLength(16);
 
@@ -17,17 +23,23 @@ const definitions = [
   new SlashCommandBuilder().setName('mywar').setDescription('Your current war or CWL round: attacks left, stars, time').addStringOption(tagOpt(false)),
   new SlashCommandBuilder().setName('cwl').setDescription('Your Clan War League so far: stars per round, missed attacks').addStringOption(tagOpt(false)),
   new SlashCommandBuilder().setName('progress').setDescription('Upgrades finished since your last /progress').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('remind').setDescription('DM me before war ends if I still have attacks')
+  new SlashCommandBuilder().setName('raids').setDescription('Clan Capital raid weekend: loot, top raiders, who still has attacks').addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('games').setDescription('Clan Games points this event, for you and linked clanmates').addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('donations').setDescription('Season donation leaderboard for your clan').addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('call').setDescription('Claim an enemy base in your current war or CWL round')
+    .addIntegerOption((o) => o.setName('base').setDescription('Enemy map position, e.g. 7').setRequired(true).setMinValue(1).setMaxValue(50))
+    .addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('uncall').setDescription('Free a base you called')
+    .addIntegerOption((o) => o.setName('base').setDescription('Enemy map position').setRequired(true).setMinValue(1).setMaxValue(50))
+    .addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('calls').setDescription('The base-call board for your current war').addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('remind').setDescription('DM me before war or raid weekend ends if I still have attacks')
     .addStringOption((o) => o.setName('mode').setDescription('on or off').setRequired(true).addChoices({ name: 'on', value: 'on' }, { name: 'off', value: 'off' })),
 ].map((c) => c.toJSON());
 
 const NAMES = new Set(definitions.map((d) => d.name));
 
-const apiError = (e) =>
-  e.status === 404 ? 'Not found (check the tag).' :
-  e.status === 403 ? 'The Clash API refused this (private war log, or the API key/IP is wrong).' :
-  e.status === 400 ? e.message :
-  e.status === 0 ? 'Clash features are off (COC_TOKEN missing).' : 'The Clash API did not answer. Try again shortly.';
+const apiError = (e) => friendlyError(e);
 
 // Which account: the given tag (must be yours for personal commands), else your first linked one.
 function pickAccount(interaction, links, { mustOwn = true } = {}) {
@@ -42,16 +54,24 @@ function pickAccount(interaction, links, { mustOwn = true } = {}) {
   return mine[0];
 }
 
-async function handleCompanion(interaction, { coc, links }) {
+// The clan an account is in today, or a user-facing error.
+async function clanOf(coc, tag) {
+  const p = await coc.player(tag);
+  if (!p.clan) throw Object.assign(new Error(`**${p.name}** is not in a clan.`), { status: 400 });
+  return p;
+}
+
+async function handleCompanion(interaction, { coc, links, games, calls, config = {}, now = () => Date.now() }) {
   if (!NAMES.has(interaction.commandName)) return false;
-  const eph = { flags: MessageFlags.Ephemeral };
-  await interaction.deferReply(eph);
+  // Boards meant for the whole clan are posted publicly; personal views stay ephemeral.
+  const isPublic = interaction.commandName === 'calls';
+  await interaction.deferReply(isPublic ? {} : { flags: MessageFlags.Ephemeral });
   const done = (x) => interaction.editReply(x);
   try {
     await run();
   } catch (e) {
     if (e.status === undefined) console.error(`/${interaction.commandName} failed:`, e.message);
-    await done(`⚠️ ${e.status === undefined ? e.message : apiError(e)}`).catch(() => {});
+    await done(`⚠️ ${apiError(e)}`).catch(() => {});
   }
   return true;
 
@@ -69,8 +89,9 @@ async function handleCompanion(interaction, { coc, links }) {
           verified = true;
         }
         links.link(uid, tag, { verified });
-        links.swapSnapshot(uid, tag, snapshotOf(p));
-        return await done(`✅ Linked **${p.name}** (${tag})${verified ? ' ✔️ verified' : ''}. Try /mywar, /cwl, /progress or /remind mode:on.`);
+        links.swapSnapshot(uid, tag, snapshotOf(p, now()));
+        try { games?.observe(p, now()); } catch { /* tracking is best effort */ }
+        return await done(`✅ Linked **${p.name}** (${tag})${verified ? ' ✔️ verified' : ''}. Try /mywar, /cwl, /raids, /games, /donations, /calls, /progress or /remind mode:on.`);
       }
       case 'unlink': {
         const tag = displayTag(interaction.options.getString('tag', true));
@@ -93,7 +114,7 @@ async function handleCompanion(interaction, { coc, links }) {
         if (!p.clan) return await done(`**${p.name}** is not in a clan.`);
         const war = await liveWar(coc, p.clan.tag);
         if (!war) return await done(`**${p.clan.name}** is not in a war right now (or its war log is private).`);
-        const me = myWarLine(war, p.tag);
+        const me = myWarLine(war, p.tag, now());
         if (!me?.inWar) return await done(`**${p.clan.name}** is in ${war.isCwl ? 'CWL' : 'a war'} vs **${war.opponent?.name}**, but **${p.name}** is not in the lineup.`);
         const time = me.minutesLeft == null ? '' : war.state === 'preparation' ? ' (preparation day)' : `, ends in ${Math.floor(me.minutesLeft / 60)}h ${me.minutesLeft % 60}m`;
         return await done(`⚔️ **${p.name}** (#${me.mapPosition}) in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name}**${time}\nAttacks left: **${me.left}/${me.apm}** · Stars: **${me.stars}** · Avg destruction: **${me.destruction}%**\nScore: ${war.clan?.stars ?? 0} - ${war.opponent?.stars ?? 0}`);
@@ -113,8 +134,9 @@ async function handleCompanion(interaction, { coc, links }) {
       case 'progress': {
         const tag = pickAccount(interaction, links);
         const p = await coc.player(tag);
-        const prev = links.swapSnapshot(uid, tag, snapshotOf(p));
-        const ups = progressSince(prev, snapshotOf(p));
+        const snap = snapshotOf(p, now());
+        const prev = links.swapSnapshot(uid, tag, snap);
+        const ups = progressSince(prev, snap);
         if (!ups) return await done(`Baseline saved for **${p.name}**. Run /progress again after your next upgrades.`);
         const since = prev.at.slice(0, 10);
         return await done(ups.length ? `📈 **${p.name}** since ${since}:\n${ups.slice(0, 40).map((u) => `• ${u}`).join('\n')}` : `No finished upgrades since ${since}.`);
@@ -122,7 +144,42 @@ async function handleCompanion(interaction, { coc, links }) {
       case 'remind': {
         const on = interaction.options.getString('mode', true) === 'on';
         links.setRemind(uid, on);
-        return await done(on ? '🔔 I will DM you 2h and 30m before a war or CWL round ends if you still have attacks. (Your DMs must be open to this server.)' : '🔕 Reminders off.');
+        return await done(on ? '🔔 I will DM you 2h and 30m before a war or CWL round ends, and 8h and 90m before raid weekend ends, if you still have attacks. (Your DMs must be open to this server.)' : '🔕 Reminders off.');
+      }
+      case 'raids': {
+        const p = await clanOf(coc, pickAccount(interaction, links));
+        const [seasons, clan] = await Promise.all([coc.capitalRaids(p.clan.tag, 1), coc.clan(p.clan.tag).catch(() => null)]);
+        return await done({ embeds: [raidSummary({ season: seasons?.items?.[0], clanName: p.clan.name, playerTag: p.tag, clanMembers: clan?.memberList || [], now: now() })] });
+      }
+      case 'donations': {
+        const p = await clanOf(coc, pickAccount(interaction, links));
+        return await done({ embeds: [donationBoard({ clan: await coc.clan(p.clan.tag), playerTag: p.tag })] });
+      }
+      case 'games': {
+        if (!games) return await done('Clan Games tracking is not running on this bot.');
+        const p = await coc.player(pickAccount(interaction, links));
+        const t = now();
+        games.observe(p, t);
+        return await done({ embeds: [gamesEmbed({ player: p, mine: games.pointsFor(p.tag, t), board: p.clan ? games.board(p.clan.tag, t) : [], window: games.window(t) })] });
+      }
+      case 'call':
+      case 'uncall':
+      case 'calls': {
+        if (!calls) return await done('The base-call board is not running on this bot.');
+        const p = await clanOf(coc, pickAccount(interaction, links));
+        const war = await liveWar(coc, p.clan.tag, { includePrep: true });
+        if (!war) return await done(`**${p.clan.name}** is not in a war or CWL round right now (or its war log is private).`);
+        if (interaction.commandName === 'calls') {
+          return await done({ embeds: [callsEmbed({ war, board: calls.board(p.clan.tag, war), isCwl: war.isCwl })] });
+        }
+        const base = interaction.options.getInteger('base', true);
+        if (interaction.commandName === 'call') {
+          const { enemy } = calls.claim(p.clan.tag, war, base, { tag: p.tag, name: p.name, discordId: uid });
+          return await done(`📌 **${p.name}** called base **#${base}** (TH${enemy.townhallLevel ?? '?'} ${enemy.name}). See /calls.`);
+        }
+        const force = isOwner(config, uid) || Boolean(interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages));
+        const r = calls.release(p.clan.tag, war, base, { discordId: uid, force });
+        return await done(r.removed ? `Freed base **#${base}** (was ${r.call.name}).` : r.reason);
       }
     }
   }

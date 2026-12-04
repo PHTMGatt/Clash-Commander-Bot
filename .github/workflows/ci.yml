@@ -23,8 +23,10 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --no-fund
-      - name: Syntax check
+      - name: Tests (stubs and fixtures, no network)
         run: npm test
+      - name: Smoke run against fixtures
+        run: npm run smoke
 
   security-low:
     runs-on: ubuntu-latest

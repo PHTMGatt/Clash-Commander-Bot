@@ -24,9 +24,20 @@ The Discord identity is the **application**, not the code. The same code runs as
 - **New (player companion, official API endpoints):** `/link` (`GET /players/{tag}`, with optional `POST /players/{tag}/verifytoken`), `/unlink`, `/me`, `/player`, `/mywar` (`/clans/{tag}/currentwar`, falling back to the CWL round), `/cwl` (`/clans/{tag}/currentwar/leaguegroup` and `/clanwarleagues/wars/{warTag}`), `/progress` (level snapshots), `/remind` (DM attack reminders that work for any linked account's clan).
 - **Pi:** `deploy/clash-commander.service`, `Dockerfile`, `deploy/env.example` (no secrets), `src/health.js` heartbeat check, memory caps.
 
+## Hardening and features pass (2026-12-04, second session)
+
+Goal: ready for its first live run the moment the token is in `.env`. All local on `gw/clash-commander-1204`.
+
+- **Hardening:** rate-limited Clash API client with backoff, maintenance handling and a short cache (`src/coc.js`); atomic JSON storage with `.bak` recovery (`src/store.js`); graceful shutdown and exit code 78 for config problems (`src/index.js`); one error-to-message map (`src/errors.js`); log scrubbing (`src/redact.js`); bot-owner gate (`src/owner.js`).
+- **Owner and permission gates:** `/cleanup` is bot-owner only and needs `confirm:True` (preview otherwise); it is the only command that deletes Discord messages. `/war alerts` needs Manage Server or the owner and is now saved across restarts.
+- **New features (own implementations, official API only):** `/raids` + raid-weekend DM reminders (`/clans/{tag}/capitalraidseasons`), `/games` (Games Champion achievement delta from `/players/{tag}`), `/donations` (`/clans/{tag}` member list), `/call` `/uncall` `/calls` base-call board (war data from `/currentwar` or the CWL round).
+- **Tooling:** `npm run smoke` (39 steps against fixtures), `npm run preflight` (env, data folder, command payload, reachability; never prints secrets), `docs/PI.md`.
+- **Tests:** 63/63 (`npm test`), smoke 39/39. No network in either.
+
 ## Open
 
 - **Black Death Discord study:** needs Bryen's logged-in Discord. Skipped; to do when he can.
-- **Ideas not built:** a clan-agnostic war summary channel post, Capital Raid weekend stats (`/clans/{tag}/capitalraidseasons`), and a per-TH max-level table so `/progress` can show "what's left" (the API's `maxLevel` is the game max, not the TH cap).
-- **Not verified live:** Discord, the Clash API, the Pi, Docker build and RSS on a Pi.
-- **Bryen's steps:** token swap, repo rename, push and merge, Pi install, and retiring War Oracle, Captain Hook and the old apps.
+- **Ideas not built:** a clan-agnostic war summary channel post, a per-TH max-level table so `/progress` can show "what's left" (the API's `maxLevel` is the game max, not the TH cap), a scheduled upgrade digest, and channel posts for raid/Clan Games results.
+- **Not verified live:** Discord, the Clash API, the Pi, Docker build and RSS on a Pi. The API fixtures are hand-built to the documented format; the first live run should confirm the field names used for raid seasons (`attackLimit`, `bonusAttackLimit`, `capitalResourcesLooted`) and the `Games Champion` achievement.
+- **Known limits:** `/link` without an API token is unverified, so anyone can link any public tag (read-only data; calls and reminders then act for that tag). Clan Games dates are assumed (22nd to 28th) because the API does not publish them. A member who raided in another clan earlier the same weekend can be shown with more attacks left than they have.
+- **Bryen's steps:** token swap, repo rename, push and merge, Pi install (`docs/PI.md`), and retiring War Oracle, Captain Hook and the old apps.

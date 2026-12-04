@@ -2,22 +2,37 @@
 // Regular wars and CWL. One DM per account per war per threshold (deduped across restarts by `fired`).
 const { myWarLine } = require('./player');
 const { clanCwlWars } = require('./cwl');
+const { raidLine, minutesLeft: raidMinutesLeft } = require('./raids');
 
 const keyOf = (tag, war, t) => `me:${tag}:${war.startTime || war.preparationStartTime || 'x'}:${t}`;
 
-function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thresholds = [120, 30], log = console, now = () => Date.now() }) {
+const raidKey = (tag, season, t) => `raid:${tag}:${season.startTime || 'x'}:${t}`;
+
+// Raid weekends run Friday 07:00 UTC to Monday 07:00 UTC; skip the API calls on the other days.
+function raidWeekendPossible(now = Date.now()) {
+  const d = new Date(now);
+  const day = d.getUTCDay(), h = d.getUTCHours();
+  return (day === 5 && h >= 7) || day === 6 || day === 0 || (day === 1 && h < 8);
+}
+
+function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thresholds = [120, 30], raidThresholds = [480, 90], log = console, now = () => Date.now() }) {
   let running = false;
   return async function remindOnce() {
     if (running) return 0;
     running = true;
     let sent = 0;
     const warByClan = new Map(); // one fetch per clan per pass
+    const raidByClan = new Map();
+    const raidsOn = raidThresholds.length > 0 && typeof coc.capitalRaids === 'function' && raidWeekendPossible(now());
+    let maintenance = false;
     try {
       for (const user of links.reminderUsers()) {
         for (const tag of user.tags) {
+          if (maintenance) break; // game is down: nothing more to learn this pass
           try {
             const p = await coc.player(tag);
             if (!p.clan?.tag) continue;
+            if (raidsOn) sent += await raidReminder(user, p);
             if (!warByClan.has(p.clan.tag)) warByClan.set(p.clan.tag, await liveWar(coc, p.clan.tag));
             const war = warByClan.get(p.clan.tag);
             const me = war && myWarLine(war, p.tag, now());
@@ -34,7 +49,8 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
               throw e;
             }
           } catch (e) {
-            if (e.status !== 404 && e.status !== 403) log.warn('Reminder check failed:', e.message);
+            if (e.status === 503) maintenance = true;
+            else if (e.status !== 404 && e.status !== 403) log.warn('Reminder check failed:', e.message);
           }
         }
       }
@@ -43,11 +59,37 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
     } finally {
       running = false;
     }
+
+    async function raidReminder(user, p) {
+      try {
+        if (!raidByClan.has(p.clan.tag)) raidByClan.set(p.clan.tag, (await coc.capitalRaids(p.clan.tag, 1))?.items?.[0] || null);
+        const season = raidByClan.get(p.clan.tag);
+        if (!season || season.state !== 'ongoing') return 0;
+        const mins = raidMinutesLeft(season, now());
+        const me = raidLine(season, p.tag);
+        if (mins == null || mins <= 0 || me.left === 0) return 0;
+        const due = raidThresholds.filter((t) => mins <= t && !fired.has(raidKey(p.tag, season, t)));
+        if (!due.length) return 0;
+        due.forEach((t) => fired.add(raidKey(p.tag, season, t)));
+        try {
+          await sendDM(user.id, `🏰 **${p.name}**: ${me.left} raid attack${me.left === 1 ? '' : 's'} left in **${p.clan.name}**'s raid weekend, ends in ${Math.floor(mins / 60)}h ${mins % 60}m.`);
+          return 1;
+        } catch (e) {
+          due.forEach((t) => fired.delete(raidKey(p.tag, season, t)));
+          throw e;
+        }
+      } catch (e) {
+        if (e.status === 503) throw e;
+        if (e.status !== 404 && e.status !== 403) log.warn('Raid reminder failed:', e.message);
+        return 0;
+      }
+    }
   };
 }
 
 // The clan's live war: the regular war, or during CWL the current league round.
-async function liveWar(coc, clanTag) {
+// includePrep: also return a CWL round that is still in preparation (for the base-call board).
+async function liveWar(coc, clanTag, { includePrep = false } = {}) {
   try {
     const w = await coc.clanWar(clanTag);
     if (w.state && w.state !== 'notInWar') return w;
@@ -57,7 +99,7 @@ async function liveWar(coc, clanTag) {
   try {
     const group = await coc.leagueGroup(clanTag);
     const wars = await clanCwlWars({ coc, group, clanTag, latestFirst: true });
-    const live = wars.find((w) => w.state === 'inWar');
+    const live = wars.find((w) => w.state === 'inWar') || (includePrep ? wars.find((w) => w.state === 'preparation') : null);
     return live ? { ...live, isCwl: true } : null;
   } catch (e) {
     if (e.status === 404 || e.status === 403) return null; // not in CWL
@@ -65,4 +107,4 @@ async function liveWar(coc, clanTag) {
   }
 }
 
-module.exports = { createReminders, liveWar, keyOf };
+module.exports = { createReminders, liveWar, keyOf, raidKey, raidWeekendPossible };

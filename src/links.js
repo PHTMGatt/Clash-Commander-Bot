@@ -1,19 +1,14 @@
 // Discord user -> linked Clash accounts, reminder opt-in and upgrade snapshots. One small JSON file
 // in DATA_DIR (no tokens, no API keys; only public tags and levels). Atomic writes.
-const fs = require('fs');
-const path = require('path');
 const { displayTag } = require('./tags');
+const { readJsonSafe, writeJsonAtomic } = require('./store');
 
 const MAX_ACCOUNTS = 5;
 
 function createLinks(file, { now = () => Date.now() } = {}) {
-  let data = {};
-  try { data = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch { data = {}; }
-  const save = () => {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, JSON.stringify(data, null, 1), 'utf8');
-    fs.renameSync(`${file}.tmp`, file);
-  };
+  let data = readJsonSafe(file, {});
+  if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
+  const save = () => writeJsonAtomic(file, data);
   const user = (id) => (data[id] ??= { accounts: {}, remind: false });
 
   return {
@@ -40,6 +35,13 @@ function createLinks(file, { now = () => Date.now() } = {}) {
       if (!this.tags(discordId).length) throw new Error('Link an account first with /link.');
       user(discordId).remind = Boolean(on);
       save();
+    },
+    // Every linked account (for trackers such as Clan Games): [{ id, tag }].
+    allAccounts: () => Object.entries(data).flatMap(([id, u]) => Object.keys(u.accounts || {}).map((tag) => ({ id, tag }))),
+    // Which Discord user linked this tag (first match), for the base-call board.
+    ownerOf: (tag) => {
+      const t = displayTag(tag);
+      return Object.entries(data).find(([, u]) => u.accounts?.[t])?.[0] || null;
     },
     reminderUsers: () => Object.entries(data).filter(([, u]) => u.remind && Object.keys(u.accounts).length).map(([id, u]) => ({ id, tags: Object.keys(u.accounts) })),
     // Stores the new snapshot and returns the previous one (or null).

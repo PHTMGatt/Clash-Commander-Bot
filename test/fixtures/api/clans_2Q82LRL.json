@@ -1,0 +1,10 @@
+{
+  "tag": "#2Q82LRL", "name": "Iron Wolves", "type": "inviteOnly", "clanLevel": 21, "members": 5, "isWarLogPublic": true,
+  "memberList": [
+    { "tag": "#2PP0JC8", "name": "Bryen", "role": "coLeader", "townHallLevel": 16, "donations": 1840, "donationsReceived": 920 },
+    { "tag": "#8YQ2LRG", "name": "Thorin", "role": "leader", "townHallLevel": 17, "donations": 3120, "donationsReceived": 410 },
+    { "tag": "#9RJC0UV", "name": "Eowyn", "role": "admin", "townHallLevel": 15, "donations": 760, "donationsReceived": 1500 },
+    { "tag": "#LQG28PY", "name": "Pippin", "role": "member", "townHallLevel": 13, "donations": 0, "donationsReceived": 640 },
+    { "tag": "#PYL9Q02", "name": "Gimli", "role": "member", "townHallLevel": 16, "donations": 1200, "donationsReceived": 1200 }
+  ]
+}
