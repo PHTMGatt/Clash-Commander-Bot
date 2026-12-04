@@ -6,7 +6,7 @@
 
 **War Oracle** is a Discord bot for **Clash of Clans** clans: war intelligence plus a few channel safety tools, in one bot with one token.
 
-> **Merged.** It now also covers what **Clash-Commander-Bot** did (channel lockdown, cleanup, identity). That repo is superseded by this one.
+> **Merged.** It now also covers what **Clash-Commander-Bot** did (channel lockdown, cleanup, identity, status). That repo is superseded by this one.
 
 It watches the active war, posts clean status and stats, and sends **non-spammy** threshold alerts so leadership never has to babysit a war.
 
@@ -21,6 +21,7 @@ Checked 2026-11-26 on Windows with Node 26. `npm ci` succeeds and `npm test` pas
 | Command | Who | What it does |
 | --- | --- | --- |
 | `/ping` | anyone | Online check + uptime |
+| `/status` | anyone | Uptime, Node version, last war poll (OK or failed) and whether alerts are on (from Clash Commander) |
 | `/war status` | anyone | Posts current war status (score, remaining attacks, who still has attacks) |
 | `/war stats` | anyone | Posts the last saved snapshot (stars, destruction, missed attacks) |
 | `/war alerts mode:on\|off` | anyone | Toggles threshold alerts (resets to on at restart) |

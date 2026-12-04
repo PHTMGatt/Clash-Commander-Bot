@@ -6,7 +6,7 @@ const { dueThresholds, alertEmbed, alertKey } = require('./war');
 // war's preparation would overwrite the last war's results.
 const SNAPSHOT_STATES = new Set(['inWar', 'warEnded', 'IN_WAR', 'WAR_ENDED']);
 
-// deps: { config, coc, state: { alertsEnabled }, sendTo(channelId, payload), saveSnapshot(war), fired?, saveFired?(set), log? }
+// deps: { config, coc, state: { alertsEnabled, lastPoll? }, sendTo(channelId, payload), saveSnapshot(war), fired?, saveFired?(set), log? }
 function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), saveFired = () => {}, log = console }) {
   let polling = false;
   return async function pollWar() {
@@ -14,6 +14,7 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
     polling = true;
     try {
       const war = await coc.currentWar();
+      state.lastPoll = { at: Date.now(), ok: true, warState: war?.state || 'unknown' };
       if (SNAPSHOT_STATES.has(war?.state)) saveSnapshot(war);
       const due = dueThresholds({ war, clanTag: config.clanTag, thresholds: config.alertMinutes, fired });
       if (!due.length) return;
@@ -38,6 +39,10 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
         log.warn('Could not save sent alerts:', e.message);
       }
     } catch (e) {
+      // /status shows the last poll. A 404 is "no war", not a failure.
+      state.lastPoll = e.status === 404
+        ? { at: Date.now(), ok: true, warState: 'notInWar' }
+        : { at: Date.now(), ok: false, error: e.status ? `HTTP ${e.status}` : 'request failed' };
       if (e.status !== 404) log.warn('War poll failed:', e.message);
     } finally {
       polling = false;

@@ -8,6 +8,7 @@ const startedAt = Date.now();
 
 const definitions = [
   new SlashCommandBuilder().setName('ping').setDescription('Check that the bot is online'),
+  new SlashCommandBuilder().setName('status').setDescription('Bot health: uptime, war polling and alerts'),
   new SlashCommandBuilder()
     .setName('war')
     .setDescription('War tools for Clash of Clans')
@@ -49,6 +50,40 @@ function requires(interaction, flag) {
   return interaction.memberPermissions?.has(flag) ?? false;
 }
 
+const ago = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 90) return `${s}s ago`;
+  if (s < 5400) return `${Math.round(s / 60)}m ago`;
+  return `${Math.round(s / 3600)}h ago`;
+};
+
+const duration = (ms) => {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+};
+
+// /status (from Clash Commander), extended with what matters for War Oracle. Pure, for tests.
+// Never includes tokens or the clan tag.
+function statusEmbed({ config, state, now = Date.now(), started = startedAt, nodeVersion = process.version }) {
+  const warReady = Boolean(config.cocToken && config.clanTag);
+  const lp = state.lastPoll;
+  let poll = 'Not polled yet';
+  if (!warReady) poll = 'Off (COC_TOKEN or CLAN_TAG missing)';
+  else if (lp) poll = lp.ok ? `OK ${ago(now - lp.at)} (${lp.warState})` : `Failed ${ago(now - lp.at)}: ${lp.error}`;
+  return {
+    title: '🛠 War Oracle status',
+    color: lp && !lp.ok ? 0xe5534b : 0x2ea043,
+    fields: [
+      { name: 'Status', value: '🟢 Online', inline: true },
+      { name: 'Uptime', value: duration(now - started), inline: true },
+      { name: 'Node', value: nodeVersion, inline: true },
+      { name: 'War polling', value: poll, inline: false },
+      { name: 'Alerts', value: `${state.alertsEnabled ? 'On' : 'Off'}${config.alertsChannelId ? '' : ' (no alerts channel set)'}`, inline: true },
+      { name: 'Poll every', value: `${config.pollSeconds}s`, inline: true },
+    ],
+  };
+}
+
 function snapshotFile(config) {
   return path.join(config.dataDir, 'war_snapshot.json');
 }
@@ -71,6 +106,9 @@ async function handle(interaction, ctx) {
         const s = Math.floor((Date.now() - startedAt) / 1000);
         return await interaction.reply({ content: `🧙‍♂️ Online. Uptime ${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m.`, ...eph });
       }
+
+      case 'status':
+        return await interaction.reply({ embeds: [statusEmbed({ config, state: ctx.state })], ...eph });
 
       case 'war': {
         await interaction.deferReply(eph);
@@ -152,4 +190,4 @@ async function handle(interaction, ctx) {
   }
 }
 
-module.exports = { definitions, handle, snapshotFile };
+module.exports = { definitions, handle, snapshotFile, statusEmbed };
