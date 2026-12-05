@@ -404,3 +404,42 @@ test('server plan: after it, a guest sees only the public rooms; --live refuses 
   assert.equal(live.code, 2);
   assert.match(live.text, /DISCORD_BUILDER_TOKEN is not set/);
 });
+
+// ---------- the REAL server state (read-only audit of 2026-12-05; skipped where the file is absent) ----------
+
+const LIVE = path.join(__dirname, '..', 'audit', 'live', 'clan.state.json');
+const noLive = noBuilder || (fs.existsSync(LIVE) ? false : 'no live audit on this machine');
+
+test('real server: the plan only creates, reuses the existing war status channel and leaves every existing role alone', { skip: noLive }, async () => {
+  const state = JSON.parse(fs.readFileSync(LIVE, 'utf8'));
+  const { fitTo, buildClash } = await import('../server/clash-blueprint.mjs');
+  const fit = fitTo(state);
+  assert.equal(fit.reuseWarStatus, true);
+  assert.equal(fit.botInServer, false); // the Clash Commander app is not invited yet
+  const bp = buildClash({}, fit);
+  assert.ok(!bp.categories.flatMap((c) => c.channels).some((c) => c.name === 'war-status'));
+  // No new role or channel reuses the name of something that exists.
+  const existing = new Set([...state.roles.map((r) => r.name), ...state.channels.map((c) => c.name)]);
+  for (const name of [...bp.roles.map((r) => r.name), ...bp.categories.flatMap((c) => [c.name, ...c.channels.map((ch) => ch.name)])]) assert.ok(!existing.has(name), name);
+  const plan = await cli('plan', '--state', LIVE, '--json');
+  assert.equal(plan.code, 0);
+  const p = JSON.parse(plan.text);
+  assert.equal(p.ops.length, 24);
+  assert.deepEqual(p.nonAdditive, []);
+  // No step carries the id of an existing role or channel, except as the parent/everyone reference of a new one.
+  const ids = new Set([...state.roles, ...state.channels].map((x) => x.id).filter((id) => id !== state.guild.id));
+  for (const op of p.ops) assert.ok(![op.id, op.roleId, op.channelId].some((id) => ids.has(id)), op.desc);
+  const text = (await cli('plan', '--state', LIVE)).text;
+  assert.match(text, /NOT in this server/);
+  assert.match(text, /cannot apply until Bryen gives it Manage Roles and Manage Channels/);
+  assert.match(text, /Additive only/);
+});
+
+test('real server: guest view passes for the new rooms, for either bot account', { skip: noLive }, async () => {
+  for (const extra of [[], ['--bot', '1465421621874397298']]) {
+    const a = await cli('access', '--state', LIVE, ...extra);
+    assert.equal(a.code, 0, a.text);
+    assert.match(a.text, /PASS: a guest/);
+  }
+  assert.equal((await cli('plan', '--state', LIVE, '--bot', 'not-an-id')).code, 2);
+});

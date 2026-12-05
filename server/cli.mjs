@@ -7,7 +7,7 @@
 // --live needs DISCORD_BUILDER_TOKEN in the process environment (never printed, never stored).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildClash, builder, CLAN_GUILD_ID, BUILDER_DIR } from './clash-blueprint.mjs';
+import { buildClash, fitTo, builder, CLAN_GUILD_ID, COMMANDER_BOT_ID, BUILDER_DIR } from './clash-blueprint.mjs';
 import { auditState, formatAudit } from './audit.mjs';
 
 export async function main(argv, { env = process.env, out = console.log, err = console.error, fetchImpl } = {}) {
@@ -17,8 +17,8 @@ export async function main(argv, { env = process.env, out = console.log, err = c
     const k = rest[i].replace(/^--/, '');
     if (['live', 'json'].includes(k)) o[k] = true; else o[k] = rest[++i];
   }
-  if (!['audit', 'plan', 'access', 'blueprint'].includes(cmd)) { err('Usage: node server/cli.mjs audit|plan|access|blueprint (--state <file> | --live) [--out dir] [--json]'); return 2; }
-  const bp = buildClash({});
+  if (!['audit', 'plan', 'access', 'blueprint'].includes(cmd)) { err('Usage: node server/cli.mjs audit|plan|access|blueprint (--state <file> | --live) [--out dir] [--json] [--bot <user id>]'); return 2; }
+  let bp = buildClash({});
   const { validateBlueprint } = await builder('src/blueprint/common.js');
   validateBlueprint(bp);
   if (cmd === 'blueprint') { out(JSON.stringify(bp, null, 2)); return 0; }
@@ -36,6 +36,16 @@ export async function main(argv, { env = process.env, out = console.log, err = c
     source = `live GET requests, ${new Date().toISOString()}`;
   } else if (o.state) { state = loadStateFile(o.state); source = `state file ${o.state}`; } else { err('Need --state <file> or --live.'); return 2; }
   if (state.guild.id !== CLAN_GUILD_ID) { err(`That state is server ${state.guild.id}, not ${CLAN_GUILD_ID}.`); return 2; }
+  // Fit the blueprint to what is really there. --bot <user id> picks the bot account that will run Clash Commander.
+  if (o.bot && !/^\d{17,20}$/.test(o.bot)) { err('--bot needs a Discord user id.'); return 2; }
+  const fit = fitTo(state, { botUserId: o.bot || COMMANDER_BOT_ID });
+  bp = buildClash({}, { botUserId: fit.botUserId, reuseWarStatus: fit.reuseWarStatus });
+  validateBlueprint(bp);
+  const fitNotes = [
+    fit.reuseWarStatus ? 'The server already has a war status channel: no second one is planned.' : null,
+    fit.botInServer ? `Bot ${fit.botUserId} is in the server (its role sits at position ${fit.botRolePosition}); for onboarding its role must be above the new roles and below leadership.`
+      : `! Bot ${fit.botUserId} is NOT in this server. Its room access is planned as a member overwrite for that id, which only works once that bot is invited. Bots here now: ${fit.bots.map((b) => `${b.name} (${b.id})`).join(', ') || 'none found'}. Use --bot <id> to plan for one of them instead.`,
+  ].filter(Boolean);
 
   if (cmd === 'audit') {
     const a = await auditState(state);
@@ -56,9 +66,10 @@ export async function main(argv, { env = process.env, out = console.log, err = c
   // Safety net on top of discord-builder's own: this blueprint may only ADD.
   const touching = p.ops.filter((x) => !['create_role', 'create_category', 'create_channel'].includes(x.op));
   if (cmd === 'plan') {
-    if (o.json) out(JSON.stringify({ ...p, requiredPermissions: requiredPermissions(p), nonAdditive: touching }, null, 2));
+    if (o.json) out(JSON.stringify({ ...p, requiredPermissions: requiredPermissions(p), nonAdditive: touching, fit }, null, 2));
     else {
-      out(formatPlan(p));
+      out(formatPlan(p).replace(/^  ! The bot's own role was not found.*$/m, '  ! The builder bot (the account that would APPLY this plan) has no role of its own here, so it holds only what @everyone holds. This blueprint has no overwrites for it, so nothing is skipped; but it cannot apply until Bryen gives it Manage Roles and Manage Channels.'));
+      for (const n of fitNotes) out(n);
       out(`Bot permissions this plan needs: ${requiredPermissions(p).join(', ')}`);
       out(touching.length ? `! ${touching.length} step(s) would change something that already exists: ${touching.map((x) => x.desc).join('; ')}` : 'Additive only: every step creates something new; nothing existing is changed.');
       if (p.wouldRemove.length) out('Note: "Would remove" only lists what is not in this blueprint. Nothing is ever removed; discord-builder cannot delete.');

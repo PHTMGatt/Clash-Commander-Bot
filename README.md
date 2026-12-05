@@ -12,7 +12,7 @@ It uses the official Clash of Clans API only ([developer.clashofclans.com](https
 
 Branch `gw/clash-commander-1204`, 2026-12-05 (local, not pushed):
 
-- `npm test`: 90/90 pass (stubs and fixtures, no network).
+- `npm test`: 92/92 pass (stubs and fixtures, no network).
 - `npm run smoke`: 39/39. The whole bot minus Discord's gateway against API fixtures: the alert and reminder loop, a restart, owner gates, maintenance and bad-key handling.
 - `npm run dryrun`: 34/34. Every one of the 26 command paths is run once and its reply printed.
 - `npm run preflight` and `npm run live-check` are ready for when the tokens are in `.env`; both are tested against stubs only.
@@ -62,7 +62,7 @@ Requires Node 20+. Copy `deploy/env.example` to `.env` and fill it in. Never com
 
 ```bash
 npm ci
-npm test            # 90 tests, no network
+npm test            # 92 tests, no network
 npm run smoke       # the whole bot against fixtures, no tokens needed
 npm run dryrun      # every slash command once against fixtures, replies printed
 npm run preflight   # is this machine ready? env, data folder, command payload, Discord + Clash API reachability

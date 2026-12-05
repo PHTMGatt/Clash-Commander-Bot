@@ -1,30 +1,16 @@
 # "#1 Clan" server upgrade
 
-State: **built and tested locally on fixtures. Nothing is live.** No Discord change was made, the bot was not deployed, and the real server has **not been audited yet** (the audit below ran on a stand-in state file).
+State: **built and tested locally. Nothing is live.** No Discord change was made and the bot was not deployed. The real server was audited read-only (GET requests only) by Gandalf on 2026-12-05; the result is in `audit/live/`.
 
 ## 1. Audit (read-only)
 
 `server/cli.mjs audit` lists channels, roles, permission overwrites, bots and what holds power, and saves it. It only sends GET requests (through discord-builder's REST client, which also refuses DELETE).
 
-What exists today:
+Saved: `audit/live/AUDIT.md`, `clan.audit.json`, `clan.state.json` (real server, no tokens). `audit/fixture/` is an earlier hand-written stand-in used only to test the tool.
 
-- `audit/fixture/AUDIT.md`: audit of `server/fixtures/clan.state.json`, a **stand-in** written by hand. It proves the tool; it says nothing true about the real server.
-- The real audit still has to be run by Gandalf, because the builder token is only unlocked inside `discord-builder/run.ps1` and that script launches only its own CLI.
+Real server in short: 6 categories, 14 channels, 7 roles (Admin, Discord Mods, Verified Members, Server Booster and three bot roles), bots YAGPDB.xyz, Sapphire and War Oracle.
 
-Two ways to get the real audit (both read-only):
-
-1. Inventory with what already exists (roles and channels, no overwrites), from `D:\Code\_tools\discord-builder`:
-   ```powershell
-   .\run.ps1 plan --server workshop --picks picks\workshop.picks.json --live --guild 1179146733763186688 --json
-   ```
-   Everything the server has shows up under `wouldRemove` (nothing is removed; it is a plan).
-2. Full audit with overwrites: the discord-builder owner adds a one-line wrapper that, after the token is in `DISCORD_BUILDER_TOKEN`, runs
-   ```powershell
-   node D:\Code\_wt\clash-commander-1204\server\cli.mjs audit --live --out D:\Code\_wt\clash-commander-1204\audit\live
-   ```
-   It writes `AUDIT.md`, `clan.audit.json` and `clan.state.json` (no tokens in any of them). Without the token it stops with exit code 2.
-
-Then re-run the plan and guest view on the real state:
+Re-run on the saved state (no network):
 
 ```powershell
 node server/cli.mjs plan --state audit/live/clan.state.json
@@ -33,17 +19,33 @@ node server/cli.mjs plan --state audit/live/clan.state.json
 node server/cli.mjs access --state audit/live/clan.state.json
 ```
 
+Add `--bot 1465421621874397298` to plan for the War Oracle bot account instead of the Clash Commander app (see findings).
+
+## Owner findings from the real audit (Bryen decides; nothing was changed, nothing is ever deleted)
+
+1. **`#🛠・mod-hub` is open to everyone.** The Admin category and the channel have no permission overwrites, and @everyone can view and send server-wide. Any member can read and write the mod channel today. Fix (owner or leadership, in Discord): deny View Channel for @everyone on the Admin category and allow it for Admin and Discord Mods. Not part of this plan, because the plan never edits existing channels.
+2. **Sapphire holds Administrator.** A third-party bot with full control of the server. Its role sits low (position 3), which limits nothing: Administrator ignores position for channels. If it is only used for a few features, give it only those permissions. YAGPDB.xyz also holds Manage Server, Manage Roles, Kick and Ban.
+3. **Verified Members can ping @everyone** in General Chat, trading, announcements (allowed by the category overwrite). Probably unintended.
+4. **Existing rooms the new layout overlaps** (owner call which to keep; the bot works with either):
+   - `⚔️ War Control` (`war-status`, `war-alerts`, `war-stats`, `bot-commands`) overlaps the new War Room. The plan now **reuses the existing war-status** and creates no second one. War Control is visible to everyone, read-only; the new War Room is clan-only.
+   - `🤖-bot-commands` overlaps the new `commander`.
+   - `👋・welcome` overlaps the new `start-here`. The welcome card could go in `welcome` instead, but the bot would need a send permission added there (an edit to an existing channel, so not in this plan).
+   - The `Verified Members` role overlaps `Linked` / `Clan Member`. It gates General Chat and voice today. Onboarding does **not** give it (not on the allowlist); adding it is an owner decision.
+5. **Which bot account runs Clash Commander.** The Clash Commander app (1373178255120666674) is not in the server; War Oracle (1465421621874397298) is, with View, Send, Read History and overwrites in War Control. Either invite the Clash Commander app, or run the merged bot under the War Oracle account (no invite, existing channel access keeps working). Plan for the second with `--bot 1465421621874397298`.
+6. **The builder bot cannot apply yet.** It has no role of its own in the server, so it holds only what @everyone holds. The plan's "bot's own role was not found" warning is about that account. This blueprint uses no `@self` overwrites, so nothing is silently skipped, but creating roles and channels needs Manage Roles and Manage Channels granted by Bryen for the apply, and they can be removed again after.
+7. **Role order for onboarding.** New roles are created at the bottom. The bot that runs onboarding needs Manage Roles and its role above them; War Oracle's role is at position 2, below Admin (8) and Discord Mods (7), which is where it should stay.
+
 ## 2. What the plan adds (and what it never touches)
 
-On the stand-in state: 25 steps, **all creates**. `plan` exits 1 if any step would change something that exists.
+On the real state: 24 steps, **all creates** (25 on the stand-in, which has no war status channel). `plan` exits 1 if any step would change something that exists.
 
 - Roles (all with zero permissions): Clan Member, Visitor, Linked, TH10 to TH17, Test Guest.
 - Command Center: `start-here` (read-only welcome board), `commander` (bot commands).
-- War Room: `war-status`, `war-calls`, voice `War Table`.
+- War Room: `war-calls`, voice `War Table` (and `war-status` only where the server has none; the real one has).
 - Clan War League: `cwl-standings`, `cwl-talk`. Clan Capital: `raid-weekend`, `capital-talk`.
 - Clan rooms are hidden from @everyone and open with Clan Member. Guests see only `start-here` and `commander` among the new rooms.
 
-Never: rename the server, edit or delete an existing channel, role, overwrite or message, remove a bot, touch a member. Existing leadership roles and their permissions are not referenced anywhere in the blueprint.
+Never: rename the server, edit or delete an existing channel, role, overwrite or message, remove a bot, touch a member. Existing leadership roles (Admin, Discord Mods) and their permissions are not referenced anywhere in the blueprint; a test checks that no step carries the id of an existing role or channel.
 
 ## 3. What the bot does
 
@@ -69,7 +71,7 @@ Onboarding flow: button, then a form (player tag, optional call name, optional i
 
 ## 5. Tests
 
-- `npm test`: 90/90. `test/server.test.js` covers the allowlist, onboarding (guest view, wrong token, stolen tag), forged interactions, owner-only admin as seen by a server admin, boards, cards, the source mark, and the plan (additive only, guest view PASS).
+- `npm test`: 92/92, including the plan and guest view on the real audited state. `test/server.test.js` covers the allowlist, onboarding (guest view, wrong token, stolen tag), forged interactions, owner-only admin as seen by a server admin, boards, cards, the source mark, and the plan (additive only, guest view PASS).
 - `npm run smoke` 39/39, `npm run dryrun` 34/34 (26 command paths).
 - Found by the tests: a form label longer than Discord allows, which would have broken onboarding live. Fixed.
 
@@ -79,7 +81,7 @@ Onboarding flow: button, then a form (player tag, optional call name, optional i
 
 ## 7. Going live later (each step needs Bryen's OK)
 
-1. Real audit (section 1), then `plan` and `access` on the real state.
+1. Bryen decides the owner findings (mod-hub, Sapphire, which bot account, overlaps).
 2. Bryen reviews the plan and the preview page.
 3. Gandalf applies the plan with discord-builder.
 4. `.env`: `OWNER_IDS=545066022655229955`, `GUILD_ID=1179146733763186688`, `CLAN_TAG`, tokens typed by Bryen. Give the bot Manage Roles and place its role.

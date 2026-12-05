@@ -25,7 +25,18 @@ export const CLASH_STYLE = { colours: { accent: { hex: '#E8A33D' }, iron: { hex:
  * Existing roles are never referenced: leaders with Administrator already see every room, and everyone
  * else in the clan (leaders included) gets Clan Member by linking their account like any member.
  */
-export function buildClash(_picks = {}, { guildId = CLAN_GUILD_ID, ownerId = OWNER_USER_ID, botUserId = COMMANDER_BOT_ID } = {}) {
+// What the blueprint should adapt to in a server state: an existing war status channel, and which bot
+// account is actually in the server (found by the managed role Discord gives every bot with permissions).
+export function fitTo(state, { botUserId = COMMANDER_BOT_ID } = {}) {
+  const reuseWarStatus = (state.channels || []).some((c) => c.type === 0 && /war-status$/i.test(c.name));
+  const bots = (state.roles || []).filter((r) => r.managed && r.tags?.bot_id).map((r) => ({ id: r.tags.bot_id, name: r.name, position: r.position }));
+  const present = bots.find((b) => b.id === botUserId) || null;
+  return { reuseWarStatus, botUserId, botInServer: Boolean(present), botRolePosition: present?.position ?? null, bots };
+}
+
+export function buildClash(_picks = {}, { guildId = CLAN_GUILD_ID, ownerId = OWNER_USER_ID, botUserId = COMMANDER_BOT_ID, reuseWarStatus = false } = {}) {
+  // reuseWarStatus: the server already has a war status channel (the real one does, in "War Control").
+  // Then no second one is created; the bot keeps posting where the clan already looks.
   // Same shapes as discord-builder's text()/voice()/hex() helpers, inlined so this file has no imports to resolve.
   const text = (name, topic, overwrites) => ({ name, type: 0, topic, ...(overwrites ? { overwrites } : {}) });
   const voice = (name, overwrites) => ({ name, type: 2, ...(overwrites ? { overwrites } : {}) });
@@ -46,7 +57,7 @@ export function buildClash(_picks = {}, { guildId = CLAN_GUILD_ID, ownerId = OWN
       text('commander', 'Talk to Clash Commander: /me, /player, /progress, /donations, /games. Replies are private to you.', talk),
     ] },
     { name: 'War Room', overwrites: clanOnly, channels: [
-      text('war-status', 'Live war board: score, time left, who still has attacks, who missed. Kept by the bot (auto, Clash API).', board),
+      ...(reuseWarStatus ? [] : [text('war-status', 'Live war board: score, time left, who still has attacks, who missed. Kept by the bot (auto, Clash API).', board)]),
       text('war-calls', 'Call your target with /call base:N and see the board with /calls. Calls are manual input; base results are auto.', talk),
       voice('War Table'),
     ] },

@@ -1,0 +1,773 @@
+{
+ "guild": {
+  "id": "1179146733763186688",
+  "name": "#1 Clan"
+ },
+ "auditedBot": "1578218954843754687",
+ "counts": {
+  "roles": 7,
+  "categories": 6,
+  "channels": 14,
+  "bots": 3
+ },
+ "leadership": [
+  {
+   "name": "Admin",
+   "position": 8,
+   "power": [
+    "MANAGE_ROLES"
+   ]
+  },
+  {
+   "name": "Discord Mods",
+   "position": 7,
+   "power": [
+    "KICK_MEMBERS",
+    "MANAGE_MESSAGES"
+   ]
+  }
+ ],
+ "bots": [
+  {
+   "name": "YAGPDB.xyz",
+   "botUserId": "204255221017214977",
+   "isThisBot": false,
+   "power": [
+    "KICK_MEMBERS",
+    "BAN_MEMBERS",
+    "MANAGE_CHANNELS",
+    "MANAGE_GUILD",
+    "MANAGE_MESSAGES",
+    "MANAGE_ROLES",
+    "MANAGE_WEBHOOKS"
+   ]
+  },
+  {
+   "name": "Sapphire",
+   "botUserId": "678344927997853742",
+   "isThisBot": false,
+   "power": [
+    "ADMINISTRATOR",
+    "MANAGE_CHANNELS",
+    "MANAGE_MESSAGES",
+    "MENTION_EVERYONE",
+    "MANAGE_WEBHOOKS"
+   ]
+  },
+  {
+   "name": "War Oracle",
+   "botUserId": "1465421621874397298",
+   "isThisBot": false,
+   "power": []
+  }
+ ],
+ "everyone": [
+  "VIEW_CHANNEL",
+  "SEND_MESSAGES",
+  "CHANGE_NICKNAME"
+ ],
+ "roles": [
+  {
+   "id": "1179174557114966017",
+   "name": "Admin",
+   "position": 8,
+   "managed": false,
+   "botId": null,
+   "power": [
+    "MANAGE_ROLES"
+   ],
+   "permissions": [
+    "MANAGE_ROLES"
+   ]
+  },
+  {
+   "id": "1179171738253275248",
+   "name": "Discord Mods",
+   "position": 7,
+   "managed": false,
+   "botId": null,
+   "power": [
+    "KICK_MEMBERS",
+    "MANAGE_MESSAGES"
+   ],
+   "permissions": [
+    "CREATE_INSTANT_INVITE",
+    "KICK_MEMBERS",
+    "VIEW_CHANNEL",
+    "SEND_MESSAGES",
+    "MANAGE_MESSAGES",
+    "EMBED_LINKS",
+    "ATTACH_FILES",
+    "READ_MESSAGE_HISTORY",
+    "CONNECT",
+    "SPEAK",
+    "SEND_MESSAGES_IN_THREADS",
+    "PIN_MESSAGES"
+   ]
+  },
+  {
+   "id": "1179200671380148335",
+   "name": "YAGPDB.xyz",
+   "position": 6,
+   "managed": true,
+   "botId": "204255221017214977",
+   "power": [
+    "KICK_MEMBERS",
+    "BAN_MEMBERS",
+    "MANAGE_CHANNELS",
+    "MANAGE_GUILD",
+    "MANAGE_MESSAGES",
+    "MANAGE_ROLES",
+    "MANAGE_WEBHOOKS"
+   ],
+   "permissions": [
+    "CREATE_INSTANT_INVITE",
+    "KICK_MEMBERS",
+    "BAN_MEMBERS",
+    "MANAGE_CHANNELS",
+    "MANAGE_GUILD",
+    "ADD_REACTIONS",
+    "SEND_MESSAGES",
+    "MANAGE_MESSAGES",
+    "EMBED_LINKS",
+    "ATTACH_FILES",
+    "READ_MESSAGE_HISTORY",
+    "CONNECT",
+    "SPEAK",
+    "CHANGE_NICKNAME",
+    "MANAGE_ROLES",
+    "MANAGE_WEBHOOKS",
+    "USE_APPLICATION_COMMANDS",
+    "SEND_MESSAGES_IN_THREADS",
+    "PIN_MESSAGES"
+   ]
+  },
+  {
+   "id": "1179148268282839040",
+   "name": "Verified Members",
+   "position": 5,
+   "managed": false,
+   "botId": null,
+   "power": [],
+   "permissions": [
+    "VIEW_CHANNEL",
+    "CHANGE_NICKNAME"
+   ]
+  },
+  {
+   "id": "1297788199074140161",
+   "name": "Server Booster",
+   "position": 4,
+   "managed": true,
+   "botId": null,
+   "power": [],
+   "permissions": []
+  },
+  {
+   "id": "1297834686613295128",
+   "name": "Sapphire",
+   "position": 3,
+   "managed": true,
+   "botId": "678344927997853742",
+   "power": [
+    "ADMINISTRATOR",
+    "MANAGE_CHANNELS",
+    "MANAGE_MESSAGES",
+    "MENTION_EVERYONE",
+    "MANAGE_WEBHOOKS"
+   ],
+   "permissions": [
+    "ADMINISTRATOR",
+    "MANAGE_CHANNELS",
+    "ADD_REACTIONS",
+    "VIEW_CHANNEL",
+    "SEND_MESSAGES",
+    "MANAGE_MESSAGES",
+    "EMBED_LINKS",
+    "ATTACH_FILES",
+    "READ_MESSAGE_HISTORY",
+    "MENTION_EVERYONE",
+    "USE_EXTERNAL_EMOJIS",
+    "CHANGE_NICKNAME",
+    "MANAGE_WEBHOOKS",
+    "PIN_MESSAGES"
+   ]
+  },
+  {
+   "id": "1465455897034887444",
+   "name": "War Oracle",
+   "position": 2,
+   "managed": true,
+   "botId": "1465421621874397298",
+   "power": [],
+   "permissions": [
+    "VIEW_CHANNEL",
+    "SEND_MESSAGES",
+    "READ_MESSAGE_HISTORY",
+    "USE_APPLICATION_COMMANDS"
+   ]
+  },
+  {
+   "id": "1179146733763186688",
+   "name": "@everyone",
+   "position": 0,
+   "managed": false,
+   "botId": null,
+   "power": [],
+   "permissions": [
+    "VIEW_CHANNEL",
+    "SEND_MESSAGES",
+    "CHANGE_NICKNAME"
+   ]
+  }
+ ],
+ "tree": [
+  {
+   "category": null,
+   "channels": [
+    {
+     "id": "1573027042289651775",
+     "name": "server-hub",
+     "type": "type 20",
+     "topic": "",
+     "overwrites": []
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "1179160345722499212",
+    "name": "👋・Start Here",
+    "type": "category",
+    "topic": "",
+    "overwrites": [
+     {
+      "target": "Discord Mods",
+      "allow": [],
+      "deny": [
+       "MANAGE_CHANNELS",
+       "ADD_REACTIONS",
+       "SEND_MESSAGES",
+       "MANAGE_MESSAGES",
+       "EMBED_LINKS",
+       "ATTACH_FILES",
+       "MENTION_EVERYONE",
+       "USE_EXTERNAL_EMOJIS",
+       "CONNECT",
+       "SPEAK",
+       "MANAGE_ROLES",
+       "MANAGE_WEBHOOKS",
+       "USE_APPLICATION_COMMANDS",
+       "MANAGE_THREADS",
+       "CREATE_PUBLIC_THREADS",
+       "SEND_MESSAGES_IN_THREADS",
+       "PIN_MESSAGES"
+      ]
+     },
+     {
+      "target": "@everyone",
+      "allow": [
+       "VIEW_CHANNEL",
+       "READ_MESSAGE_HISTORY"
+      ],
+      "deny": [
+       "SEND_MESSAGES"
+      ]
+     }
+    ]
+   },
+   "channels": [
+    {
+     "id": "1179160412013473863",
+     "name": "👋・welcome",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "Discord Mods",
+       "allow": [],
+       "deny": [
+        "MANAGE_CHANNELS",
+        "ADD_REACTIONS",
+        "SEND_MESSAGES",
+        "MANAGE_MESSAGES",
+        "EMBED_LINKS",
+        "ATTACH_FILES",
+        "MENTION_EVERYONE",
+        "USE_EXTERNAL_EMOJIS",
+        "CONNECT",
+        "SPEAK",
+        "MANAGE_ROLES",
+        "MANAGE_WEBHOOKS",
+        "USE_APPLICATION_COMMANDS",
+        "MANAGE_THREADS",
+        "CREATE_PUBLIC_THREADS",
+        "SEND_MESSAGES_IN_THREADS",
+        "PIN_MESSAGES"
+       ]
+      },
+      {
+       "target": "@everyone",
+       "allow": [
+        "VIEW_CHANNEL",
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": [
+        "SEND_MESSAGES"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "1179161875347406900",
+     "name": "📜・rules",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "Discord Mods",
+       "allow": [],
+       "deny": [
+        "MANAGE_CHANNELS",
+        "ADD_REACTIONS",
+        "SEND_MESSAGES",
+        "MANAGE_MESSAGES",
+        "EMBED_LINKS",
+        "ATTACH_FILES",
+        "MENTION_EVERYONE",
+        "USE_EXTERNAL_EMOJIS",
+        "CONNECT",
+        "SPEAK",
+        "MANAGE_ROLES",
+        "MANAGE_WEBHOOKS",
+        "USE_APPLICATION_COMMANDS",
+        "MANAGE_THREADS",
+        "CREATE_PUBLIC_THREADS",
+        "SEND_MESSAGES_IN_THREADS",
+        "PIN_MESSAGES"
+       ]
+      },
+      {
+       "target": "@everyone",
+       "allow": [
+        "VIEW_CHANNEL",
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": [
+        "SEND_MESSAGES"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "1465522211052847186",
+    "name": "🏗️ Base Layouts",
+    "type": "category",
+    "topic": "",
+    "overwrites": [
+     {
+      "target": "@everyone",
+      "allow": [],
+      "deny": [
+       "SEND_MESSAGES",
+       "SEND_MESSAGES_IN_THREADS"
+      ]
+     }
+    ]
+   },
+   "channels": [
+    {
+     "id": "1465522293714325717",
+     "name": "base-layouts",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [],
+       "deny": [
+        "SEND_MESSAGES",
+        "SEND_MESSAGES_IN_THREADS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "1179146733763186689",
+    "name": "💬・General Chat",
+    "type": "category",
+    "topic": "",
+    "overwrites": [
+     {
+      "target": "@everyone",
+      "allow": [
+       "READ_MESSAGE_HISTORY"
+      ],
+      "deny": []
+     },
+     {
+      "target": "Verified Members",
+      "allow": [
+       "CREATE_INSTANT_INVITE",
+       "ADD_REACTIONS",
+       "VIEW_CHANNEL",
+       "SEND_MESSAGES",
+       "EMBED_LINKS",
+       "ATTACH_FILES",
+       "READ_MESSAGE_HISTORY",
+       "MENTION_EVERYONE",
+       "USE_EXTERNAL_EMOJIS",
+       "CONNECT",
+       "SPEAK",
+       "USE_APPLICATION_COMMANDS",
+       "CREATE_PUBLIC_THREADS",
+       "SEND_MESSAGES_IN_THREADS"
+      ],
+      "deny": []
+     }
+    ]
+   },
+   "channels": [
+    {
+     "id": "1179146733763186690",
+     "name": "💬・general-chat",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "Verified Members",
+       "allow": [
+        "CREATE_INSTANT_INVITE",
+        "ADD_REACTIONS",
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "EMBED_LINKS",
+        "ATTACH_FILES",
+        "READ_MESSAGE_HISTORY",
+        "MENTION_EVERYONE",
+        "USE_EXTERNAL_EMOJIS",
+        "CONNECT",
+        "SPEAK",
+        "USE_APPLICATION_COMMANDS",
+        "CREATE_PUBLIC_THREADS",
+        "SEND_MESSAGES_IN_THREADS"
+       ],
+       "deny": []
+      },
+      {
+       "target": "@everyone",
+       "allow": [
+        "VIEW_CHANNEL",
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": []
+      }
+     ]
+    },
+    {
+     "id": "1534025890889990205",
+     "name": "🤝・trading",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "Verified Members",
+       "allow": [
+        "CREATE_INSTANT_INVITE",
+        "ADD_REACTIONS",
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "EMBED_LINKS",
+        "ATTACH_FILES",
+        "READ_MESSAGE_HISTORY",
+        "MENTION_EVERYONE",
+        "USE_EXTERNAL_EMOJIS",
+        "CONNECT",
+        "SPEAK",
+        "USE_APPLICATION_COMMANDS",
+        "CREATE_PUBLIC_THREADS",
+        "SEND_MESSAGES_IN_THREADS"
+       ],
+       "deny": []
+      },
+      {
+       "target": "@everyone",
+       "allow": [
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": []
+      }
+     ]
+    },
+    {
+     "id": "1377454989932236901",
+     "name": "📢・announcements",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": []
+      },
+      {
+       "target": "Verified Members",
+       "allow": [
+        "CREATE_INSTANT_INVITE",
+        "ADD_REACTIONS",
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "EMBED_LINKS",
+        "ATTACH_FILES",
+        "READ_MESSAGE_HISTORY",
+        "MENTION_EVERYONE",
+        "USE_EXTERNAL_EMOJIS",
+        "CONNECT",
+        "SPEAK",
+        "USE_APPLICATION_COMMANDS",
+        "CREATE_PUBLIC_THREADS",
+        "SEND_MESSAGES_IN_THREADS"
+       ],
+       "deny": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "1465419019711414453",
+    "name": "⚔️ War Control",
+    "type": "category",
+    "topic": "",
+    "overwrites": [
+     {
+      "target": "@everyone",
+      "allow": [],
+      "deny": [
+       "SEND_MESSAGES",
+       "SEND_MESSAGES_IN_THREADS"
+      ]
+     },
+     {
+      "target": "War Oracle",
+      "allow": [
+       "VIEW_CHANNEL",
+       "SEND_MESSAGES",
+       "EMBED_LINKS",
+       "READ_MESSAGE_HISTORY"
+      ],
+      "deny": []
+     }
+    ]
+   },
+   "channels": [
+    {
+     "id": "1465419460017131570",
+     "name": "📊-war-status",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [],
+       "deny": [
+        "SEND_MESSAGES",
+        "SEND_MESSAGES_IN_THREADS"
+       ]
+      },
+      {
+       "target": "War Oracle",
+       "allow": [
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "EMBED_LINKS",
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": []
+      }
+     ]
+    },
+    {
+     "id": "1465419495458996297",
+     "name": "🚨-war-alerts",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [],
+       "deny": [
+        "SEND_MESSAGES",
+        "SEND_MESSAGES_IN_THREADS"
+       ]
+      },
+      {
+       "target": "War Oracle",
+       "allow": [
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "EMBED_LINKS",
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": []
+      }
+     ]
+    },
+    {
+     "id": "1465419528694534339",
+     "name": "🧮-war-stats",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [],
+       "deny": [
+        "SEND_MESSAGES",
+        "SEND_MESSAGES_IN_THREADS"
+       ]
+      },
+      {
+       "target": "War Oracle",
+       "allow": [
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "EMBED_LINKS",
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": []
+      }
+     ]
+    },
+    {
+     "id": "1465419692427575489",
+     "name": "🤖-bot-commands",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [],
+       "deny": [
+        "SEND_MESSAGES",
+        "SEND_MESSAGES_IN_THREADS"
+       ]
+      },
+      {
+       "target": "War Oracle",
+       "allow": [
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "EMBED_LINKS",
+        "READ_MESSAGE_HISTORY"
+       ],
+       "deny": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "1179146733763186692",
+    "name": "🔊・Voice Channels",
+    "type": "category",
+    "topic": "",
+    "overwrites": [
+     {
+      "target": "Verified Members",
+      "allow": [
+       "CREATE_INSTANT_INVITE",
+       "ADD_REACTIONS",
+       "VIEW_CHANNEL",
+       "SEND_MESSAGES",
+       "ATTACH_FILES",
+       "CONNECT",
+       "SPEAK"
+      ],
+      "deny": []
+     }
+    ]
+   },
+   "channels": [
+    {
+     "id": "1179146733763186693",
+     "name": "Lobby",
+     "type": "voice",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "Verified Members",
+       "allow": [
+        "CREATE_INSTANT_INVITE",
+        "ADD_REACTIONS",
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "ATTACH_FILES",
+        "CONNECT",
+        "SPEAK"
+       ],
+       "deny": []
+      }
+     ]
+    },
+    {
+     "id": "1179146734203572315",
+     "name": "Gaming",
+     "type": "voice",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "Verified Members",
+       "allow": [
+        "CREATE_INSTANT_INVITE",
+        "ADD_REACTIONS",
+        "VIEW_CHANNEL",
+        "SEND_MESSAGES",
+        "ATTACH_FILES",
+        "CONNECT",
+        "SPEAK"
+       ],
+       "deny": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "1377711319603482644",
+    "name": "🔴・Admin",
+    "type": "category",
+    "topic": "",
+    "overwrites": []
+   },
+   "channels": [
+    {
+     "id": "1297832611091316798",
+     "name": "🛠・mod-hub",
+     "type": "text",
+     "topic": "",
+     "overwrites": []
+    }
+   ]
+  }
+ ],
+ "risks": [
+  "Bot \"Sapphire\" has Administrator"
+ ],
+ "limits": [
+  "Members are not listed (the audit never reads the member list).",
+  "Bots are found from their managed roles; a bot with no role of its own is not seen.",
+  "Whether each bot is online or still works cannot be read from the API."
+ ]
+}

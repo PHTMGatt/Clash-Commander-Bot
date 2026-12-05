@@ -41,7 +41,7 @@ Goal: ready for its first live run the moment the token is in `.env`. All local 
 - **Dry run:** `npm run dryrun` runs every registered command once against fixtures and prints the replies. It fails if a registered command is not exercised.
 - **Live check:** `npm run live-check -- --tag "#TAG"` is read-only (GET requests only): bot identity, servers, registered commands, and whether the real API responses contain every field the bot reads. This is what replaces trust in the hand-built fixtures.
 - **Guide:** `docs/LIVE-CHECK.md` (what it needs, steps, 5-minute Discord script, going back).
-- **Tests:** 90/90, smoke 39/39, dry run 34/34. Still no live run: no token has been set.
+- **Tests:** 92/92, smoke 39/39, dry run 34/34. Still no live run: no token has been set.
 - **What is left of the old names:** the GitHub repo name and CI badge (`War-Oracle-Bot`, until the rename), `.gitleaks.toml`'s title, and the `WarOracle.png` image file (unused by the code; left in place).
 
 ## Open
