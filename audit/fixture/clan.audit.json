@@ -1,0 +1,327 @@
+{
+ "guild": {
+  "id": "1179146733763186688",
+  "name": "#1 Clan"
+ },
+ "auditedBot": "900000000000000010",
+ "counts": {
+  "roles": 7,
+  "categories": 3,
+  "channels": 5,
+  "bots": 3
+ },
+ "leadership": [
+  {
+   "name": "Leader",
+   "position": 9,
+   "power": [
+    "ADMINISTRATOR"
+   ]
+  },
+  {
+   "name": "Co-Leader",
+   "position": 8,
+   "power": [
+    "KICK_MEMBERS",
+    "BAN_MEMBERS",
+    "MANAGE_CHANNELS",
+    "MANAGE_GUILD",
+    "MANAGE_MESSAGES",
+    "MANAGE_ROLES"
+   ]
+  },
+  {
+   "name": "Elder",
+   "position": 7,
+   "power": [
+    "MANAGE_MESSAGES"
+   ]
+  }
+ ],
+ "bots": [
+  {
+   "name": "Gandalf",
+   "botUserId": "900000000000000010",
+   "isThisBot": true,
+   "power": []
+  },
+  {
+   "name": "Clash Commander",
+   "botUserId": "1373178255120666674",
+   "isThisBot": false,
+   "power": [
+    "MANAGE_ROLES"
+   ]
+  },
+  {
+   "name": "Old Stats Bot",
+   "botUserId": "900000000000000030",
+   "isThisBot": false,
+   "power": [
+    "ADMINISTRATOR"
+   ]
+  }
+ ],
+ "everyone": [
+  "CREATE_INSTANT_INVITE",
+  "ADD_REACTIONS",
+  "VIEW_CHANNEL",
+  "SEND_MESSAGES",
+  "EMBED_LINKS",
+  "ATTACH_FILES",
+  "READ_MESSAGE_HISTORY",
+  "MENTION_EVERYONE",
+  "USE_EXTERNAL_EMOJIS",
+  "CONNECT",
+  "SPEAK",
+  "CHANGE_NICKNAME",
+  "USE_APPLICATION_COMMANDS",
+  "CREATE_PUBLIC_THREADS",
+  "SEND_MESSAGES_IN_THREADS"
+ ],
+ "roles": [
+  {
+   "id": "2000000000000000001",
+   "name": "Leader",
+   "position": 9,
+   "managed": false,
+   "botId": null,
+   "power": [
+    "ADMINISTRATOR"
+   ],
+   "permissions": [
+    "ADMINISTRATOR"
+   ]
+  },
+  {
+   "id": "2000000000000000002",
+   "name": "Co-Leader",
+   "position": 8,
+   "managed": false,
+   "botId": null,
+   "power": [
+    "KICK_MEMBERS",
+    "BAN_MEMBERS",
+    "MANAGE_CHANNELS",
+    "MANAGE_GUILD",
+    "MANAGE_MESSAGES",
+    "MANAGE_ROLES"
+   ],
+   "permissions": [
+    "KICK_MEMBERS",
+    "BAN_MEMBERS",
+    "MANAGE_CHANNELS",
+    "MANAGE_GUILD",
+    "MANAGE_MESSAGES",
+    "MANAGE_ROLES"
+   ]
+  },
+  {
+   "id": "2000000000000000003",
+   "name": "Elder",
+   "position": 7,
+   "managed": false,
+   "botId": null,
+   "power": [
+    "MANAGE_MESSAGES"
+   ],
+   "permissions": [
+    "MANAGE_MESSAGES"
+   ]
+  },
+  {
+   "id": "2000000000000000004",
+   "name": "Member",
+   "position": 6,
+   "managed": false,
+   "botId": null,
+   "power": [],
+   "permissions": []
+  },
+  {
+   "id": "2000000000000000005",
+   "name": "Gandalf",
+   "position": 5,
+   "managed": true,
+   "botId": "900000000000000010",
+   "power": [],
+   "permissions": [
+    "VIEW_CHANNEL",
+    "SEND_MESSAGES",
+    "CHANGE_NICKNAME"
+   ]
+  },
+  {
+   "id": "2000000000000000006",
+   "name": "Clash Commander",
+   "position": 4,
+   "managed": true,
+   "botId": "1373178255120666674",
+   "power": [
+    "MANAGE_ROLES"
+   ],
+   "permissions": [
+    "VIEW_CHANNEL",
+    "SEND_MESSAGES",
+    "MANAGE_ROLES"
+   ]
+  },
+  {
+   "id": "2000000000000000007",
+   "name": "Old Stats Bot",
+   "position": 3,
+   "managed": true,
+   "botId": "900000000000000030",
+   "power": [
+    "ADMINISTRATOR"
+   ],
+   "permissions": [
+    "ADMINISTRATOR"
+   ]
+  },
+  {
+   "id": "1179146733763186688",
+   "name": "@everyone",
+   "position": 0,
+   "managed": false,
+   "botId": null,
+   "power": [
+    "MENTION_EVERYONE"
+   ],
+   "permissions": [
+    "CREATE_INSTANT_INVITE",
+    "ADD_REACTIONS",
+    "VIEW_CHANNEL",
+    "SEND_MESSAGES",
+    "EMBED_LINKS",
+    "ATTACH_FILES",
+    "READ_MESSAGE_HISTORY",
+    "MENTION_EVERYONE",
+    "USE_EXTERNAL_EMOJIS",
+    "CONNECT",
+    "SPEAK",
+    "CHANGE_NICKNAME",
+    "USE_APPLICATION_COMMANDS",
+    "CREATE_PUBLIC_THREADS",
+    "SEND_MESSAGES_IN_THREADS"
+   ]
+  }
+ ],
+ "tree": [
+  {
+   "category": {
+    "id": "3000000000000000001",
+    "name": "Text Channels",
+    "type": "category",
+    "topic": "",
+    "overwrites": []
+   },
+   "channels": [
+    {
+     "id": "3000000000000000002",
+     "name": "general",
+     "type": "text",
+     "topic": "Clan chat",
+     "overwrites": []
+    },
+    {
+     "id": "3000000000000000003",
+     "name": "war-chat",
+     "type": "text",
+     "topic": "",
+     "overwrites": []
+    },
+    {
+     "id": "3000000000000000004",
+     "name": "announcements",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [],
+       "deny": [
+        "SEND_MESSAGES"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "3000000000000000005",
+    "name": "Leadership",
+    "type": "category",
+    "topic": "",
+    "overwrites": [
+     {
+      "target": "@everyone",
+      "allow": [],
+      "deny": [
+       "VIEW_CHANNEL"
+      ]
+     },
+     {
+      "target": "Co-Leader",
+      "allow": [
+       "VIEW_CHANNEL"
+      ],
+      "deny": []
+     }
+    ]
+   },
+   "channels": [
+    {
+     "id": "3000000000000000006",
+     "name": "leaders-only",
+     "type": "text",
+     "topic": "",
+     "overwrites": [
+      {
+       "target": "@everyone",
+       "allow": [],
+       "deny": [
+        "VIEW_CHANNEL"
+       ]
+      },
+      {
+       "target": "Co-Leader",
+       "allow": [
+        "VIEW_CHANNEL"
+       ],
+       "deny": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "category": {
+    "id": "3000000000000000007",
+    "name": "Voice Channels",
+    "type": "category",
+    "topic": "",
+    "overwrites": []
+   },
+   "channels": [
+    {
+     "id": "3000000000000000008",
+     "name": "General",
+     "type": "voice",
+     "topic": "",
+     "overwrites": []
+    }
+   ]
+  }
+ ],
+ "risks": [
+  "@everyone has MENTION_EVERYONE",
+  "Bot \"Old Stats Bot\" has Administrator"
+ ],
+ "limits": [
+  "Members are not listed (the audit never reads the member list).",
+  "Bots are found from their managed roles; a bot with no role of its own is not seen.",
+  "Whether each bot is online or still works cannot be read from the API."
+ ]
+}

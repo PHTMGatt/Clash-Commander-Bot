@@ -1,0 +1,200 @@
+{
+ "guild": {
+  "id": "1179146733763186688",
+  "name": "#1 Clan"
+ },
+ "botUserId": "900000000000000010",
+ "roles": [
+  {
+   "id": "1179146733763186688",
+   "name": "@everyone",
+   "permissions": "137411140509249",
+   "position": 0,
+   "color": 0,
+   "hoist": false,
+   "managed": false,
+   "mentionable": false
+  },
+  {
+   "id": "2000000000000000001",
+   "name": "Leader",
+   "permissions": "8",
+   "position": 9,
+   "color": 15844367,
+   "hoist": true,
+   "managed": false,
+   "mentionable": false
+  },
+  {
+   "id": "2000000000000000002",
+   "name": "Co-Leader",
+   "permissions": "268443702",
+   "position": 8,
+   "color": 15105570,
+   "hoist": true,
+   "managed": false,
+   "mentionable": false
+  },
+  {
+   "id": "2000000000000000003",
+   "name": "Elder",
+   "permissions": "8192",
+   "position": 7,
+   "color": 3447003,
+   "hoist": true,
+   "managed": false,
+   "mentionable": false
+  },
+  {
+   "id": "2000000000000000004",
+   "name": "Member",
+   "permissions": "0",
+   "position": 6,
+   "color": 0,
+   "hoist": false,
+   "managed": false,
+   "mentionable": false
+  },
+  {
+   "id": "2000000000000000005",
+   "name": "Gandalf",
+   "permissions": "1829591710698496",
+   "position": 5,
+   "color": 0,
+   "hoist": false,
+   "managed": true,
+   "mentionable": false,
+   "tags": {
+    "bot_id": "900000000000000010"
+   }
+  },
+  {
+   "id": "2000000000000000006",
+   "name": "Clash Commander",
+   "permissions": "268438528",
+   "position": 4,
+   "color": 0,
+   "hoist": false,
+   "managed": true,
+   "mentionable": false,
+   "tags": {
+    "bot_id": "1373178255120666674"
+   }
+  },
+  {
+   "id": "2000000000000000007",
+   "name": "Old Stats Bot",
+   "permissions": "8",
+   "position": 3,
+   "color": 0,
+   "hoist": false,
+   "managed": true,
+   "mentionable": false,
+   "tags": {
+    "bot_id": "900000000000000030"
+   }
+  }
+ ],
+ "channels": [
+  {
+   "id": "3000000000000000001",
+   "type": 4,
+   "name": "Text Channels",
+   "parent_id": null,
+   "position": 0,
+   "permission_overwrites": []
+  },
+  {
+   "id": "3000000000000000002",
+   "type": 0,
+   "name": "general",
+   "parent_id": "3000000000000000001",
+   "position": 0,
+   "topic": "Clan chat",
+   "permission_overwrites": []
+  },
+  {
+   "id": "3000000000000000003",
+   "type": 0,
+   "name": "war-chat",
+   "parent_id": "3000000000000000001",
+   "position": 1,
+   "topic": "",
+   "permission_overwrites": []
+  },
+  {
+   "id": "3000000000000000004",
+   "type": 0,
+   "name": "announcements",
+   "parent_id": "3000000000000000001",
+   "position": 2,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "2048"
+    }
+   ]
+  },
+  {
+   "id": "3000000000000000005",
+   "type": 4,
+   "name": "Leadership",
+   "parent_id": null,
+   "position": 1,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "1024"
+    },
+    {
+     "id": "2000000000000000002",
+     "type": 0,
+     "allow": "1024",
+     "deny": "0"
+    }
+   ]
+  },
+  {
+   "id": "3000000000000000006",
+   "type": 0,
+   "name": "leaders-only",
+   "parent_id": "3000000000000000005",
+   "position": 0,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "1024"
+    },
+    {
+     "id": "2000000000000000002",
+     "type": 0,
+     "allow": "1024",
+     "deny": "0"
+    }
+   ]
+  },
+  {
+   "id": "3000000000000000007",
+   "type": 4,
+   "name": "Voice Channels",
+   "parent_id": null,
+   "position": 2,
+   "permission_overwrites": []
+  },
+  {
+   "id": "3000000000000000008",
+   "type": 2,
+   "name": "General",
+   "parent_id": "3000000000000000007",
+   "position": 0,
+   "permission_overwrites": []
+  }
+ ],
+ "members": {}
+}
