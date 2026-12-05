@@ -27,6 +27,8 @@ jobs:
         run: npm test
       - name: Smoke run against fixtures
         run: npm run smoke
+      - name: Dry run of every command
+        run: npm run dryrun -- --quiet
 
   security-low:
     runs-on: ubuntu-latest

@@ -72,7 +72,7 @@ const duration = (ms) => {
   return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
 };
 
-// /status (from Clash Commander), extended with what matters for War Oracle. Pure, for tests.
+// /status: bot health at a glance. Pure, for tests.
 // Never includes tokens or the clan tag.
 function statusEmbed({ config, state, now = Date.now(), started = startedAt, nodeVersion = process.version, api = null, linked = null }) {
   const warReady = Boolean(config.cocToken && config.clanTag);

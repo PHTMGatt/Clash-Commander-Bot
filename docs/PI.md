@@ -105,6 +105,14 @@ sudo -u bots npm run preflight
 
 It checks Node, `.env`, the data folder, the slash-command payload, and that Discord and the Clash API accept the tokens **from this Pi**. It never prints a token. Go on only when the last line says `READY`.
 
+Then the read-only live check with your own player tag (bot identity, servers, and that the real API has every field the bot reads):
+
+```bash
+sudo -u bots npm run live-check -- --tag "#YOURTAG"
+```
+
+The last line must be `LIVE CHECK PASSED`. Details: [LIVE-CHECK.md](LIVE-CHECK.md).
+
 | Preflight says | Fix |
 | --- | --- |
 | `DISCORD_TOKEN: not set` / `does not look like a bot token` | Paste the token again in `.env`, no quotes |
@@ -134,6 +142,8 @@ The service starts on boot, restarts itself after a crash, shuts down cleanly on
 
 ## 9. Check it in Discord
 
+Follow the 5-minute script in [LIVE-CHECK.md](LIVE-CHECK.md) (part 3). Short version:
+
 1. `/ping` and `/status` (shows uptime, the last Clash API call, linked accounts).
 2. `/link tag:#YOURTAG`, then `/mywar`, `/raids`, `/donations`.
 3. `/remind mode:on` and make sure your DMs are open for the server.
@@ -160,7 +170,7 @@ cd /opt/bots/Clash-Commander-Bot && sudo -u bots npm run health
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Service `failed` with exit status 78 | Configuration: missing or refused token. Run step 7. It does not restart-loop on purpose |
+| Service `failed` with exit status 78 | Configuration: missing or refused token, or another copy already runs on the same data folder. Run step 7 and read `journalctl -u clash-commander -n 20`. It does not restart-loop on purpose |
 | Worked for days, then every Clash command says the key does not allow this IP | Your ISP changed the Pi's public IP. Repeat steps 5 and 6, then restart |
 | Commands do not show up | Global registration takes up to an hour. Set `GUILD_ID` and restart for instant |
 | No reminder DMs | The member's DMs are closed for that server, or the clan's war log is private |

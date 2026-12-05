@@ -131,7 +131,7 @@ test('poller: an alert already posted before a restart is not posted again', asy
   const os = require('node:os');
   const path = require('node:path');
   const { loadFired, saveFired } = require('../src/fired');
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'war-oracle-')), 'alerts_sent.json');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-rel-')), 'alerts_sent.json');
   const war = warEndingIn(100);
   const run = async () => {
     const sent = [];

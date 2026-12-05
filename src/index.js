@@ -6,6 +6,7 @@ const { createClient } = require('./coc');
 const { createApp } = require('./app');
 const { appOwnerIds } = require('./owner');
 const { installLogRedaction } = require('./redact');
+const { acquireLock } = require('./lock');
 
 function main() {
   let config;
@@ -22,6 +23,14 @@ function main() {
   }
   if (!config.cocToken) console.warn('COC_TOKEN missing: all Clash features are disabled.');
   else if (!config.clanTag) console.warn('CLAN_TAG not set: home-clan /war and channel alerts are off; the player companion still works.');
+
+  // One copy per data folder: a second one would double every alert and reminder.
+  const lock = acquireLock(config.dataDir);
+  if (!lock.ok) {
+    console.error(`Another Clash Commander is already running on this data folder (process ${lock.pid ?? 'unknown'}). Stop it first; this copy will not start.`);
+    process.exit(78);
+  }
+  process.on('exit', () => lock.release());
 
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
   const coc = createClient({ token: config.cocToken, clanTag: config.clanTag });

@@ -34,6 +34,16 @@ Goal: ready for its first live run the moment the token is in `.env`. All local 
 - **Tooling:** `npm run smoke` (39 steps against fixtures), `npm run preflight` (env, data folder, command payload, reachability; never prints secrets), `docs/PI.md`.
 - **Tests:** 63/63 (`npm test`), smoke 39/39. No network in either.
 
+## One bot, ready for live verification (2026-12-05)
+
+- **Consolidation is complete in code.** One entry point, one command set (21 commands, 23 command paths), one data folder. War Oracle's setting names and data files (`alerts_sent.json`, `war_snapshot.json`) are unchanged, so a War Oracle install is taken over in place: a test proves an alert War Oracle already posted is not posted again. The original Clash Commander's `.env` (`DISCORD_TOKEN`, `GUILD_ID`) also works as it is.
+- **One copy only:** `src/lock.js` holds `data/bot.lock`; a second copy on the same data folder refuses to start. War Oracle on a *different* token and folder would still double the channel alerts, so it must be stopped before Clash Commander starts (Bryen's step, reversible).
+- **Dry run:** `npm run dryrun` runs every registered command once against fixtures and prints the replies. It fails if a registered command is not exercised.
+- **Live check:** `npm run live-check -- --tag "#TAG"` is read-only (GET requests only): bot identity, servers, registered commands, and whether the real API responses contain every field the bot reads. This is what replaces trust in the hand-built fixtures.
+- **Guide:** `docs/LIVE-CHECK.md` (what it needs, steps, 5-minute Discord script, going back).
+- **Tests:** 71/71, smoke 39/39, dry run 28/28. Still no live run: no token has been set.
+- **What is left of the old names:** the GitHub repo name and CI badge (`War-Oracle-Bot`, until the rename), `.gitleaks.toml`'s title, and the `WarOracle.png` image file (unused by the code; left in place).
+
 ## Open
 
 - **Black Death Discord study:** needs Bryen's logged-in Discord. Skipped; to do when he can.

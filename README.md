@@ -10,12 +10,15 @@ It uses the official Clash of Clans API only ([developer.clashofclans.com](https
 
 ## Status
 
-Branch `gw/clash-commander-1204`, 2026-12-04 (local, not pushed):
+Branch `gw/clash-commander-1204`, 2026-12-05 (local, not pushed):
 
-- `npm test`: 63/63 pass (stubs and fixtures, no network).
-- `npm run smoke`: 39/39. The whole bot minus Discord's gateway runs against API fixtures: every command, the alert and reminder loop, a restart, owner gates, maintenance and bad-key handling.
-- `npm run preflight -- --offline`: works; it correctly reports the missing token on this machine.
-- **Not done yet:** no run against real Discord or the live Clash API (no tokens were set), nothing run on a Pi, Docker image not built. The API fixtures are hand-built to the documented format, not captured live.
+- `npm test`: 71/71 pass (stubs and fixtures, no network).
+- `npm run smoke`: 39/39. The whole bot minus Discord's gateway against API fixtures: the alert and reminder loop, a restart, owner gates, maintenance and bad-key handling.
+- `npm run dryrun`: 28/28. Every one of the 23 command paths is run once and its reply printed.
+- `npm run preflight` and `npm run live-check` are ready for when the tokens are in `.env`; both are tested against stubs only.
+- **Not done yet:** no run against real Discord or the live Clash API (no token has been set), nothing run on a Pi, Docker image not built. The API fixtures are hand-built to the documented format; `npm run live-check -- --tag "#TAG"` is what confirms them against the real API.
+
+**Going live: [docs/LIVE-CHECK.md](docs/LIVE-CHECK.md)** (what it needs, the read-only check, and a 5-minute Discord script).
 
 ## Player companion (works in any clan)
 
@@ -59,14 +62,16 @@ Requires Node 20+. Copy `deploy/env.example` to `.env` and fill it in. Never com
 
 ```bash
 npm ci
-npm test            # 63 tests, no network
+npm test            # 71 tests, no network
 npm run smoke       # the whole bot against fixtures, no tokens needed
+npm run dryrun      # every slash command once against fixtures, replies printed
 npm run preflight   # is this machine ready? env, data folder, command payload, Discord + Clash API reachability
+npm run live-check -- --tag "#YOURTAG"   # read-only: which bot, which servers, registered commands, real API fields
 npm start
 npm run health      # exit 0 if the bot wrote a heartbeat recently
 ```
 
-`npm run preflight` never prints a token. Add `-- --offline` to skip the network checks. Exit code 0 means ready.
+`npm run preflight` and `npm run live-check` never print a token and never send or change anything. Add `-- --offline` to preflight to skip the network checks. Exit code 0 means ready.
 
 The bot needs no privileged intents and no Administrator permission. It only needs Send Messages, plus Manage Channels or Manage Messages for the channel tools. Members must allow DMs from server members to get reminders.
 
@@ -77,6 +82,7 @@ The bot needs no privileged intents and no Administrator permission. It only nee
 - **Errors to users:** every failure is a short message that says what to do (bad tag, private war log, key not valid for this IP, rate limit, maintenance, network). No stack traces or raw API text.
 - **Storage:** small JSON files in `DATA_DIR`. Each write goes to a temp file, is fsynced, the previous copy is kept as `.bak`, then renamed into place. A file corrupted by a power cut is recovered from `.bak` on start.
 - **Restarts:** sent alerts, sent reminders, links, calls, Clan Games baselines and the alerts on/off setting all survive a reboot. Nothing is sent twice.
+- **One copy only:** the running bot holds `data/bot.lock`. A second copy on the same data folder refuses to start, so alerts and reminders can never be doubled. A lock left by a crash or power cut is detected and replaced.
 - **Shutdown:** SIGTERM/SIGINT stop the timer, wait for the pass in flight, and log out of Discord. Exit code 78 means a configuration problem (missing or refused token); systemd does not restart-loop on it.
 - **Secrets:** tokens come from the environment only. Log output is scrubbed of the configured tokens and anything token-shaped before it is written.
 
@@ -100,6 +106,7 @@ The bot needs no privileged intents and no Administrator permission. It only nee
 | `src/commands.js`, `src/companion.js` | Slash commands |
 | `src/raids.js`, `src/games.js`, `src/donations.js`, `src/calls.js` | Raid weekend, Clan Games, donations, base calls |
 | `src/war.js`, `src/cwl.js`, `src/player.js`, `src/reminders.js`, `src/poller.js` | War, CWL, profile, DM reminders, channel alerts |
-| `src/preflight.js`, `src/validate.js`, `src/health.js` | Preflight, command-payload check, heartbeat |
+| `src/preflight.js`, `src/livecheck.js`, `src/validate.js`, `src/health.js` | Preflight, read-only live check, command-payload check, heartbeat |
+| `src/lock.js` | One running copy per data folder |
 | `src/errors.js`, `src/owner.js`, `src/redact.js` | User messages, owner gate, log scrubbing |
-| `scripts/smoke.js`, `test/fixtures/api/` | Smoke run and its API fixtures |
+| `scripts/smoke.js`, `scripts/dryrun.js`, `test/fixtures/api/` | Smoke run, dry run of every command, and their API fixtures |
