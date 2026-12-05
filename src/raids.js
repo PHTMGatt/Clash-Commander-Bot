@@ -2,6 +2,7 @@
 // Source: GET /clans/{tag}/capitalraidseasons (official API). Pure functions, no Discord calls.
 const { EmbedBuilder } = require('discord.js');
 const { parseTime, relTime } = require('./war');
+const { brand, COLOR } = require('./style');
 
 const BASE_ATTACKS = 5; // every member gets 5; a 6th (bonus) is earned by finishing a district
 
@@ -23,7 +24,7 @@ function minutesLeft(season, now = Date.now()) {
 // clanMembers (optional): the clan's memberList, to name who has not raided at all yet.
 function raidSummary({ season, clanName, playerTag, clanMembers = [], now = Date.now() }) {
   const e = new EmbedBuilder().setTitle(`🏰 Raid weekend: ${clanName || 'Clan'}`);
-  if (!season) return e.setDescription('No raid weekend found for this clan yet.');
+  if (!season) return brand(e.setDescription('No raid weekend found for this clan yet.'), 'Clan Capital', { color: COLOR.capital });
   const live = season.state === 'ongoing';
   const raiders = [...(season.members || [])].sort((a, b) => (b.capitalResourcesLooted || 0) - (a.capitalResourcesLooted || 0));
   const top = raiders.slice(0, 5).map((m, i) => `${i + 1}. **${m.name}**: ${fmt(m.capitalResourcesLooted)} (${m.attacks}/${(m.attackLimit ?? BASE_ATTACKS) + (m.bonusAttackLimit ?? 0)})`);
@@ -32,7 +33,6 @@ function raidSummary({ season, clanName, playerTag, clanMembers = [], now = Date
   const notYet = clanMembers.filter((m) => !raidedTags.has(m.tag));
 
   e.setDescription(live ? `**Live.** Ends ${relTime(season.endTime)}` : `**Ended** ${relTime(season.endTime)}`)
-    .setColor(live ? 0xf0b232 : 0x5865f2)
     .addFields(
       { name: 'Capital gold looted', value: fmt(season.capitalTotalLoot), inline: true },
       { name: 'Raids completed', value: fmt(season.raidsCompleted), inline: true },
@@ -55,7 +55,9 @@ function raidSummary({ season, clanName, playerTag, clanMembers = [], now = Date
     if (lines.length) e.addFields({ name: `Still have attacks (${lines.length})`, value: (lines.slice(0, 20).join('\n') + (lines.length > 20 ? `\n…and ${lines.length - 20} more` : '')).slice(0, 1024) });
     else e.addFields({ name: 'Still have attacks', value: '✅ Everyone listed has used all attacks.' });
   }
-  return e;
+  // Participation: who took part out of the clan, when the member list is known.
+  if (clanMembers.length) e.addFields({ name: 'Participation', value: `${raiders.filter((m) => clanMembers.some((c) => c.tag === m.tag)).length} of ${clanMembers.length} members have raided`, inline: true });
+  return brand(e, 'Clan Capital', { color: COLOR.capital });
 }
 
 module.exports = { raidLine, raidSummary, minutesLeft, BASE_ATTACKS };

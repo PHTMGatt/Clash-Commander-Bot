@@ -210,11 +210,16 @@ test('gates: alerts toggle and channel tools need the permission or the bot owne
   const deny = fakeInteraction('war', { mode: 'off' }, { userId: 'x', sub: 'alerts' });
   const c = ctxFor();
   await handle(deny, c);
-  assert.match(deny.text, /need Manage Server/);
+  assert.match(deny.text, /Only the bot owner/);
   assert.equal(c.state.alertsEnabled, true);
   const saved = [];
-  const mod = fakeInteraction('war', { mode: 'off' }, { userId: 'x', sub: 'alerts', perms: [PermissionFlagsBits.ManageGuild] });
+  // A bot admin setting: even a server admin who is not the bot owner is refused.
+  const mod = fakeInteraction('war', { mode: 'off' }, { userId: 'x', sub: 'alerts', perms: [PermissionFlagsBits.ManageGuild, PermissionFlagsBits.Administrator] });
   await handle(mod, { ...c, saveSettings: (p) => saved.push(p) });
+  assert.match(mod.text, /Only the bot owner/);
+  assert.equal(c.state.alertsEnabled, true);
+  const owner = fakeInteraction('war', { mode: 'off' }, { userId: '900000000000000001', sub: 'alerts' });
+  await handle(owner, { ...c, saveSettings: (p) => saved.push(p) });
   assert.equal(c.state.alertsEnabled, false);
   assert.deepEqual(saved, [{ alertsEnabled: false }]);
   const lockNo = fakeInteraction('lockdown', {}, { userId: 'x', channel: channelWith([]), guild });
@@ -315,7 +320,7 @@ function appRig(over = {}) {
   const dataDir = tmp();
   const discord = fakeDiscord();
   const fetchImpl = over.fetchImpl || fixtureFetch();
-  const config = { cocToken: 'k', clanTag: '%232Q82LRL', alertsChannelId: '111111111111111111', alertMinutes: [120], pollSeconds: 180, ownerIds: [], gamesSchedule: {}, commandsChannelId: '', dataDir, ...over.config };
+  const config = { cocToken: 'k', clanTag: '%232Q82LRL', alertsChannelId: '111111111111111111', alertMinutes: [120], pollSeconds: 180, ownerIds: ['900000000000000001'], gamesSchedule: {}, commandsChannelId: '', dataDir, ...over.config };
   const mk = () => createApp({ config, sendTo: discord.sendTo, sendDM: discord.sendDM, log: { warn() {}, error() {}, log() {} }, coc: over.coc || createClient({ token: 'k', clanTag: config.clanTag, fetchImpl, minIntervalMs: 0 }) });
   return { mk, discord, dataDir, config };
 }
@@ -349,7 +354,7 @@ test('app: settings and the war snapshot are written atomically and reloaded on 
   const app = mk();
   await app.tick();
   assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'war_snapshot.json'), 'utf8')).clan.name, 'Iron Wolves');
-  const i = fakeInteraction('war', { mode: 'off' }, { sub: 'alerts', perms: [PermissionFlagsBits.ManageGuild] });
+  const i = fakeInteraction('war', { mode: 'off' }, { sub: 'alerts', userId: '900000000000000001' });
   await app.handle(i);
   assert.match(i.text, /OFF/);
   await app.stop();

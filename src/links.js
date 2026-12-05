@@ -43,6 +43,9 @@ function createLinks(file, { now = () => Date.now() } = {}) {
       const t = displayTag(tag);
       return Object.entries(data).find(([, u]) => u.accounts?.[t])?.[0] || null;
     },
+    // A member's own call name (manual input; never used for anything but display).
+    setCallName(discordId, name) { user(discordId).callName = String(name || '').slice(0, 32) || null; save(); },
+    callName: (discordId) => data[discordId]?.callName || null,
     reminderUsers: () => Object.entries(data).filter(([, u]) => u.remind && Object.keys(u.accounts).length).map(([id, u]) => ({ id, tags: Object.keys(u.accounts) })),
     // Stores the new snapshot and returns the previous one (or null).
     swapSnapshot(discordId, tag, snapshot) {

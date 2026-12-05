@@ -78,7 +78,7 @@ test('coc client: sends bearer, maps errors, requires config', async () => {
 });
 
 test('one command set with permission gates on the dangerous ones', () => {
-  assert.deepEqual(definitions.map((d) => d.name), ['ping', 'status', 'war', 'lockdown', 'unlock', 'cleanup', 'whoami', 'link', 'unlink', 'me', 'player', 'mywar', 'cwl', 'progress', 'raids', 'games', 'donations', 'call', 'uncall', 'calls', 'remind']);
+  assert.deepEqual(definitions.map((d) => d.name), ['ping', 'status', 'war', 'lockdown', 'unlock', 'cleanup', 'panel', 'whoami', 'link', 'unlink', 'me', 'player', 'mywar', 'cwl', 'progress', 'warroom', 'league', 'raids', 'games', 'donations', 'call', 'uncall', 'calls', 'remind']);
   for (const n of ['lockdown', 'unlock', 'cleanup', 'whoami']) {
     const d = definitions.find((x) => x.name === n);
     assert.ok(d.default_member_permissions, `${n} must require a permission`);

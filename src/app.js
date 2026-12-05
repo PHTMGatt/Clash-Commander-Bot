@@ -11,12 +11,14 @@ const { createGamesTracker } = require('./games');
 const { createCalls } = require('./calls');
 const { writeHeartbeat } = require('./health');
 const { readJsonSafe, writeJsonAtomic } = require('./store');
+const { createOnboarding } = require('./onboarding');
+const { createBoards } = require('./boards');
 
 const GAMES_SAMPLE_MS = 15 * 60e3;
 const HOUR = 3600e3;
 
 // deps: { config, coc, sendTo(channelId, payload), sendDM(userId, content), log?, now? }
-function createApp({ config, coc, sendTo, sendDM, log = console, now = () => Date.now() }) {
+function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, log = console, now = () => Date.now() }) {
   fs.mkdirSync(config.dataDir, { recursive: true });
   const file = (name) => path.join(config.dataDir, name);
 
@@ -28,6 +30,8 @@ function createApp({ config, coc, sendTo, sendDM, log = console, now = () => Dat
   const links = createLinks(file('links.json'));
   const games = createGamesTracker(file('games.json'), { schedule: config.gamesSchedule, log });
   const calls = createCalls(file('calls.json'), { log, now });
+  const onboarding = createOnboarding({ coc, links, config, now, log });
+  const boards = createBoards({ coc, config, settings, saveSettings, sendTo, editMessage, log, now });
 
   const alertsFile = file('alerts_sent.json');
   const pollWar = createWarPoller({
@@ -76,6 +80,7 @@ function createApp({ config, coc, sendTo, sendDM, log = console, now = () => Dat
         if (config.cocToken) {
           await remind().catch((e) => log.warn('Reminders failed:', e.message));
           await sampleGames().catch((e) => log.warn('Clan Games sampling failed:', e.message));
+          await boards.refresh().catch((e) => log.warn('Board refresh failed:', e.message));
         }
         writeHeartbeat(config.dataDir, now()); // read by `npm run health` (systemd/Docker health check)
       } catch (e) {
@@ -87,9 +92,11 @@ function createApp({ config, coc, sendTo, sendDM, log = console, now = () => Dat
     return ticking;
   }
 
-  const ctx = { config, coc, state, sendTo, links, games, calls, saveSettings, now };
+  const ctx = { config, coc, state, sendTo, links, games, calls, saveSettings, now, boards };
   return {
-    state, links, games, calls, tick,
+    state, links, games, calls, tick, boards, onboarding,
+    // Buttons and modals (onboarding). Unknown ids are ignored; errors never escape.
+    handleComponent: (interaction) => onboarding.handle(interaction).catch((e) => { log.error('Component failed:', e); return true; }),
     definitions: commands.definitions,
     handle: (interaction) => commands.handle(interaction, ctx),
     // Stop taking ticks and wait (bounded) for the one in flight. Every write is already atomic,

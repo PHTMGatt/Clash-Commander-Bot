@@ -9,6 +9,7 @@
 const { EmbedBuilder } = require('discord.js');
 const { createJsonStore } = require('./store');
 const { displayTag } = require('./tags');
+const { brand, COLOR } = require('./style');
 
 const ACHIEVEMENT = 'Games Champion';
 const HOUR = 3600e3;
@@ -79,15 +80,15 @@ function createGamesTracker(file, { schedule = {}, log = console } = {}) {
 
 function gamesEmbed({ player, mine, board, window: w }) {
   const ts = (ms) => `<t:${Math.floor(ms / 1000)}:R>`;
-  const e = new EmbedBuilder().setTitle(`🎯 Clan Games: ${player.clan?.name || player.name}`).setColor(0x9b59b6);
+  const e = new EmbedBuilder().setTitle(`🎯 Clan Games: ${player.clan?.name || player.name}`);
   if (!w.active && !w.ended) e.setDescription(`Next Clan Games (usual schedule) start ${ts(w.nextStart)}. I'll start counting your points then.`);
   else if (w.active) e.setDescription(`**Live.** Ends ${ts(w.end)} (usual schedule).`);
   else e.setDescription(`This month's Clan Games ended. Next ones ${ts(w.nextStart)}.`);
   if (mine) e.addFields({ name: `${player.name}`, value: `**${mine.points.toLocaleString('en-US')}** points${mine.partial ? ' (counting started mid-event, so this is a minimum)' : ''}` });
   else if (w.active || w.ended) e.addFields({ name: player.name, value: 'Not tracked this event yet. It is now; check again later.' });
   if (board.length > 1) e.addFields({ name: 'Linked members in this clan', value: board.slice(0, 20).map((b, i) => `${i + 1}. **${b.name}**: ${b.points.toLocaleString('en-US')}${b.partial ? '+' : ''}`).join('\n').slice(0, 1024) });
-  e.setFooter({ text: 'Counted from the Games Champion achievement. Only members who /link are tracked.' });
-  return e;
+  e.addFields({ name: 'How this is counted', value: 'From the Games Champion achievement. Only members who link are tracked. Event dates follow the usual schedule.' });
+  return brand(e, 'Clan Games', { color: COLOR.league, note: 'event dates: usual schedule, not from the API' });
 }
 
 module.exports = { createGamesTracker, gamesWindow, gamesValue, gamesEmbed, ACHIEVEMENT };

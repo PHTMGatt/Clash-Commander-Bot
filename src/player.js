@@ -1,5 +1,6 @@
 // Clan-agnostic player companion: profile, upgrade progress and "my war". Pure functions, no Discord calls.
 const { EmbedBuilder } = require('discord.js');
+const { brand, COLOR } = require('./style');
 const { parseTime } = require('./war');
 
 const homeOnly = (list = []) => list.filter((x) => (x.village || 'home') === 'home');
@@ -17,7 +18,7 @@ function playerEmbed(p) {
       { name: 'Donations (season)', value: `${p.donations ?? 0} given / ${p.donationsReceived ?? 0} received`, inline: true },
       { name: 'Heroes', value: heroes.slice(0, 1024) },
     );
-  return e;
+  return brand(e, 'Profile', { color: COLOR.gold });
 }
 
 function roleName(role) {

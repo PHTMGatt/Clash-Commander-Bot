@@ -10,6 +10,8 @@ const { gamesEmbed } = require('./games');
 const { callsEmbed } = require('./calls');
 const { friendlyError } = require('./errors');
 const { isOwner } = require('./owner');
+const { warRoomEmbed } = require('./war');
+const { leagueWars, leagueEmbed } = require('./league');
 
 const tagOpt = (required) => (o) => o.setName('tag').setDescription('Player tag, e.g. #2PP0JC8').setRequired(required).setMaxLength(16);
 
@@ -23,6 +25,8 @@ const definitions = [
   new SlashCommandBuilder().setName('mywar').setDescription('Your current war or CWL round: attacks left, stars, time').addStringOption(tagOpt(false)),
   new SlashCommandBuilder().setName('cwl').setDescription('Your Clan War League so far: stars per round, missed attacks').addStringOption(tagOpt(false)),
   new SlashCommandBuilder().setName('progress').setDescription('Upgrades finished since your last /progress').addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('warroom').setDescription('War Room for your clan: score, attacks used, who is left, who missed').addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('league').setDescription('Clan War League table, today\'s matchups and your clan\'s attackers').addStringOption(tagOpt(false)),
   new SlashCommandBuilder().setName('raids').setDescription('Clan Capital raid weekend: loot, top raiders, who still has attacks').addStringOption(tagOpt(false)),
   new SlashCommandBuilder().setName('games').setDescription('Clan Games points this event, for you and linked clanmates').addStringOption(tagOpt(false)),
   new SlashCommandBuilder().setName('donations').setDescription('Season donation leaderboard for your clan').addStringOption(tagOpt(false)),
@@ -67,6 +71,7 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
   const isPublic = interaction.commandName === 'calls';
   await interaction.deferReply(isPublic ? {} : { flags: MessageFlags.Ephemeral });
   const done = (x) => interaction.editReply(x);
+  const SRC = '\n-# Data: auto (Clash API)'; // plain-text answers carry the same source mark as the cards
   try {
     await run();
   } catch (e) {
@@ -102,7 +107,7 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
         if (!tags.length) return await done('Nothing linked yet: /link tag:#YOURTAG');
         const players = await Promise.all(tags.map((t) => coc.player(t).catch(() => null)));
         const lines = players.map((p, i) => (p ? `**${p.name}** ${tags[i]}${links.account(uid, tags[i])?.verified ? ' ✔️' : ''}: TH${p.townHallLevel}, ${p.trophies} 🏆, ${p.clan ? p.clan.name : 'no clan'}` : `${tags[i]}: could not load`));
-        return await done(lines.join('\n'));
+        return await done(lines.join('\n') + SRC);
       }
       case 'player': {
         const p = await coc.player(interaction.options.getString('tag', true));
@@ -117,7 +122,7 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
         const me = myWarLine(war, p.tag, now());
         if (!me?.inWar) return await done(`**${p.clan.name}** is in ${war.isCwl ? 'CWL' : 'a war'} vs **${war.opponent?.name}**, but **${p.name}** is not in the lineup.`);
         const time = me.minutesLeft == null ? '' : war.state === 'preparation' ? ' (preparation day)' : `, ends in ${Math.floor(me.minutesLeft / 60)}h ${me.minutesLeft % 60}m`;
-        return await done(`⚔️ **${p.name}** (#${me.mapPosition}) in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name}**${time}\nAttacks left: **${me.left}/${me.apm}** · Stars: **${me.stars}** · Avg destruction: **${me.destruction}%**\nScore: ${war.clan?.stars ?? 0} - ${war.opponent?.stars ?? 0}`);
+        return await done(`⚔️ **${p.name}** (#${me.mapPosition}) in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name}**${time}\nAttacks left: **${me.left}/${me.apm}** · Stars: **${me.stars}** · Avg destruction: **${me.destruction}%**\nScore: ${war.clan?.stars ?? 0} - ${war.opponent?.stars ?? 0}${SRC}`);
       }
       case 'cwl': {
         const tag = pickAccount(interaction, links);
@@ -139,12 +144,27 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
         const ups = progressSince(prev, snap);
         if (!ups) return await done(`Baseline saved for **${p.name}**. Run /progress again after your next upgrades.`);
         const since = prev.at.slice(0, 10);
-        return await done(ups.length ? `📈 **${p.name}** since ${since}:\n${ups.slice(0, 40).map((u) => `• ${u}`).join('\n')}` : `No finished upgrades since ${since}.`);
+        return await done((ups.length ? `📈 **${p.name}** since ${since}:\n${ups.slice(0, 40).map((u) => `• ${u}`).join('\n')}` : `No finished upgrades since ${since}.`) + SRC);
       }
       case 'remind': {
         const on = interaction.options.getString('mode', true) === 'on';
         links.setRemind(uid, on);
         return await done(on ? '🔔 I will DM you 2h and 30m before a war or CWL round ends, and 8h and 90m before raid weekend ends, if you still have attacks. (Your DMs must be open to this server.)' : '🔕 Reminders off.');
+      }
+      case 'warroom': {
+        const p = await clanOf(coc, pickAccount(interaction, links));
+        const war = await liveWar(coc, p.clan.tag, { includePrep: true });
+        if (!war) return await done(`**${p.clan.name}** is not in a war or CWL round right now (or its war log is private).`);
+        return await done({ embeds: [warRoomEmbed(war)] });
+      }
+      case 'league': {
+        const p = await clanOf(coc, pickAccount(interaction, links));
+        let group;
+        try { group = await coc.leagueGroup(p.clan.tag); } catch (e) {
+          if (e.status === 404) return await done(`**${p.clan.name}** is not in Clan War League right now.`);
+          throw e;
+        }
+        return await done({ embeds: [leagueEmbed({ group, wars: await leagueWars({ coc, group }), clanTag: p.clan.tag })] });
       }
       case 'raids': {
         const p = await clanOf(coc, pickAccount(interaction, links));

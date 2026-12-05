@@ -7,6 +7,7 @@ const { warStatusEmbed, warStatsEmbed } = require('./war');
 const companion = require('./companion');
 const { friendlyError } = require('./errors');
 const { isOwner } = require('./owner');
+const { brand, COLOR } = require('./style');
 
 const startedAt = Date.now();
 
@@ -43,6 +44,13 @@ const definitions = [
     .setDMPermission(false)
     .addIntegerOption((o) => o.setName('count').setDescription('How many (default 20)').setMinValue(1).setMaxValue(50))
     .addBooleanOption((o) => o.setName('confirm').setDescription('Really delete (cannot be undone). Without it you get a preview.')),
+  new SlashCommandBuilder()
+    .setName('panel')
+    .setDescription('Bot owner only: post a standing board in this channel (kept up to date by the bot)')
+    .setDefaultMemberPermissions(0n)
+    .setDMPermission(false)
+    .addStringOption((o) => o.setName('kind').setDescription('Which board').setRequired(true)
+      .addChoices({ name: 'welcome (link button)', value: 'welcome' }, { name: 'war room', value: 'warroom' }, { name: 'league', value: 'league' }, { name: 'clan capital', value: 'capital' })),
   new SlashCommandBuilder()
     .setName('whoami')
     .setDescription('Show the bot identity and permissions in this server')
@@ -91,9 +99,8 @@ function statusEmbed({ config, state, now = Date.now(), started = startedAt, nod
   const extra = [];
   if (apiLine) extra.push({ name: 'Clash API', value: apiLine, inline: false });
   if (linked !== null) extra.push({ name: 'Linked accounts', value: String(linked), inline: true });
-  return {
+  return brand({
     title: '🛠 Clash Commander status',
-    color: (lp && !lp.ok) || api?.maintenance ? 0xe5534b : 0x2ea043,
     fields: [
       { name: 'Status', value: '🟢 Online', inline: true },
       { name: 'Uptime', value: duration(now - started), inline: true },
@@ -103,7 +110,7 @@ function statusEmbed({ config, state, now = Date.now(), started = startedAt, nod
       { name: 'Poll every', value: `${config.pollSeconds}s`, inline: true },
       ...extra,
     ],
-  };
+  }, 'Status', { color: (lp && !lp.ok) || api?.maintenance ? COLOR.war : COLOR.ok, source: 'bot' });
 }
 
 function snapshotFile(config) {
@@ -142,8 +149,8 @@ async function handle(interaction, ctx) {
         const sub = interaction.options.getSubcommand();
 
         if (sub === 'alerts') {
-          // Changes behaviour for the whole server: moderators or the bot owner only.
-          if (!allowed(interaction, ctx, PermissionFlagsBits.ManageGuild)) return await interaction.editReply('You need Manage Server (or be the bot owner) to change war alerts.');
+          // A bot admin setting: the bot owner only, checked here on the server side.
+          if (!isOwner(config, interaction.user?.id)) return await interaction.editReply('Only the bot owner can change war alerts. Nothing was changed.');
           const mode = interaction.options.getString('mode', true);
           ctx.state.alertsEnabled = mode === 'on';
           let kept = ' It is saved and survives restarts.';
@@ -193,6 +200,20 @@ async function handle(interaction, ctx) {
         }
         const deleted = mine.length ? await interaction.channel.bulkDelete(mine, true) : { size: 0 };
         return await interaction.reply({ content: `🧹 Deleted ${deleted.size} of my messages.`, ...eph });
+      }
+
+      case 'panel': {
+        // Bot admin command: the bot owner only, whatever Discord permissions the caller has.
+        if (!isOwner(config, interaction.user?.id)) return await interaction.reply({ content: 'Only the bot owner can post boards. Nothing was posted.', ...eph });
+        if (!ctx.boards) return await interaction.reply({ content: 'Boards are not running on this bot.', ...eph });
+        await interaction.deferReply(eph);
+        const kind = interaction.options.getString('kind', true);
+        try {
+          await ctx.boards.post(kind, interaction.channelId);
+        } catch (e) {
+          return await interaction.editReply(`❌ ${friendlyError(e)}`);
+        }
+        return await interaction.editReply(kind === 'welcome' ? '✅ Welcome card posted here.' : `✅ ${kind} board posted here. I keep it up to date; I never delete it.`);
       }
 
       case 'whoami': {

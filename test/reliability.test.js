@@ -175,7 +175,7 @@ test('status: a failed poll shows red with the HTTP status only', () => {
   const f = Object.fromEntries(e.fields.map((x) => [x.name, x.value]));
   assert.equal(f['War polling'], 'Failed 30s ago: HTTP 403');
   assert.equal(f.Alerts, 'Off (no alerts channel set)');
-  assert.equal(e.color, 0xe5534b);
+  assert.equal(e.color, 0xd64545);
 });
 
 test('status: war features off when not configured', () => {

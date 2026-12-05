@@ -37,6 +37,7 @@ function main() {
   const app = createApp({
     config, coc,
     sendTo: async (channelId, payload) => (await client.channels.fetch(channelId)).send(payload),
+    editMessage: async (channelId, messageId, payload) => (await client.channels.fetch(channelId)).messages.edit(messageId, payload),
     sendDM: async (userId, content) => (await client.users.fetch(userId)).send({ content, allowedMentions: { parse: [] } }),
   });
 
@@ -62,6 +63,7 @@ function main() {
   });
 
   client.on(Events.InteractionCreate, (interaction) => {
+    if (interaction.isButton() || interaction.isModalSubmit()) return void app.handleComponent(interaction);
     if (!interaction.isChatInputCommand()) return;
     // handle() catches its own errors; this is the last guard so one bad interaction can never
     // become an unhandled rejection that takes the whole bot down.

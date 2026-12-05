@@ -117,7 +117,7 @@ async function runSmoke({ out = console.log } = {}) {
 
     // --- Owner and permission gates ---
     await expect('/cleanup is refused for a non-owner, even a moderator', 'cleanup', { confirm: true }, /Only the bot owner/, { userId: MEMBER, perms: [PermissionFlagsBits.ManageMessages] });
-    await expect('/war alerts is refused without Manage Server', 'war', { mode: 'off' }, /need Manage Server/, { userId: MEMBER, sub: 'alerts' });
+    await expect('/war alerts is refused for anyone but the bot owner', 'war', { mode: 'off' }, /Only the bot owner/, { userId: MEMBER, sub: 'alerts', perms: [PermissionFlagsBits.ManageGuild] });
     await expect('/war alerts off works for the owner and is saved', 'war', { mode: 'off' }, /\*\*OFF\*\*.*survives restarts/, { sub: 'alerts' });
     await app.stop();
     app = boot();

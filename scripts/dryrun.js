@@ -70,6 +70,8 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
     ['player', { tag: TAG }, /Iron Wolves/],
     ['mywar', {}, /Attacks left: \*\*1\/2\*\*/],
     ['cwl', {}, /R1 vs Night Raiders/],
+    ['warroom', {}, /Iron Wolves vs Night Raiders/],
+    ['league', {}, /Clan War League 2026-12/],
     ['progress', {}, /No finished upgrades|Baseline saved/],
     ['raids', {}, /Raid weekend: Iron Wolves/],
     ['games', {}, /Clan Games/],
@@ -84,6 +86,10 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
     ['lockdown', {}, /Channel locked/, mod],
     ['unlock', {}, /Channel unlocked/, mod],
     ['whoami', {}, /Clash Commander#0000/, mod],
+    ['panel', { kind: 'welcome' }, /Welcome card posted/],
+    ['panel', { kind: 'warroom' }, /warroom board posted/],
+    ['panel', { kind: 'league' }, /league board posted/],
+    ['panel', { kind: 'capital' }, /capital board posted/],
     ['cleanup', {}, /Preview: this would delete 3/],
     ['cleanup', { confirm: true }, /Deleted 3/],
     ['unlink', { tag: TAG }, /Unlinked #2PP0JC8/],
@@ -118,7 +124,7 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
     out('\nBackground pass (what the bot does by itself every poll):');
     for (const p of discord.posts) out(show(`→ channel ${p.channelId}: ${p.payload.embeds?.[0]?.toJSON?.().title ?? JSON.stringify(p.payload).slice(0, 80)}`));
     for (const d of discord.dms) out(show(`→ DM: ${d.content}`));
-    line(discord.posts.length >= 3, 'the alert poll and /war status|stats posted to channels');
+    line(discord.posts.length >= 7, 'the alert poll, /war status|stats and the four /panel boards posted to channels');
     line(state.locked === false && state.deleted === 3, '/lockdown, /unlock and /cleanup acted on the (fake) channel');
 
     const missing = commandPaths(app.definitions).filter((p) => !seen.has(p));

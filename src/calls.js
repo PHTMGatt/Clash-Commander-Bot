@@ -4,6 +4,7 @@
 // (only the newest MAX_BOARDS are kept); nothing else is ever removed automatically.
 const { EmbedBuilder } = require('discord.js');
 const { createJsonStore } = require('./store');
+const { brand, COLOR } = require('./style');
 
 const MAX_BOARDS = 30;
 
@@ -71,11 +72,10 @@ function callsEmbed({ war, board, isCwl = false }) {
     return `**#${m.mapPosition}** TH${m.townhallLevel ?? '?'} ${m.name}: ${status} · ${stars}`;
   });
   const open = enemies.filter((m) => m.bestOpponentAttack?.stars !== 3 && !board.calls[m.mapPosition]).length;
-  return new EmbedBuilder()
+  return brand(new EmbedBuilder()
     .setTitle(`📋 Base calls: ${war.clan?.name ?? 'Clan'} vs ${war.opponent?.name ?? 'Opponent'}${isCwl ? ' (CWL)' : ''}`)
-    .setColor(0x3498db)
     .setDescription(lines.join('\n').slice(0, 4000) || 'No enemy bases listed yet.')
-    .setFooter({ text: `${open} open base${open === 1 ? '' : 's'} · /call base:N to claim · /uncall base:N to free` });
+    .addFields({ name: 'How to use', value: `${open} open base${open === 1 ? '' : 's'} · /call base:N to claim · /uncall base:N to free` }), 'War Room', { color: COLOR.war, source: 'mixed' });
 }
 
 module.exports = { createCalls, callsEmbed, boardKey, MAX_BOARDS };

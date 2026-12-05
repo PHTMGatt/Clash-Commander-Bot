@@ -1,5 +1,6 @@
 // Clan War League: find the clan's war in each round and summarize the player's league so far.
 const { EmbedBuilder } = require('discord.js');
+const { brand, COLOR } = require('./style');
 
 const realTags = (round) => (round.warTags || []).filter((t) => t && t !== '#0');
 
@@ -36,7 +37,7 @@ function cwlSummary({ group, wars, clanTag, playerTag }) {
     lines.push(`R${i + 1} vs ${w.opponent?.name ?? '?'} (${result}): ${mine}`);
   });
   const clan = (group.clans || []).find((c) => c.tag === clanTag);
-  return new EmbedBuilder()
+  return brand(new EmbedBuilder()
     .setTitle(`CWL ${group.season || ''}: ${clan?.name || clanTag}`.trim())
     .setDescription(lines.join('\n').slice(0, 4000) || 'No rounds started yet.')
     .addFields(
@@ -44,7 +45,7 @@ function cwlSummary({ group, wars, clanTag, playerTag }) {
       { name: 'Avg destruction', value: attacks ? `${Math.round(dest / attacks)}%` : '-', inline: true },
       { name: 'Missed', value: String(missed), inline: true },
       { name: 'In lineup', value: `${rounds} of ${wars.length} round${wars.length === 1 ? '' : 's'}`, inline: true },
-    );
+    ), 'League', { color: COLOR.league });
 }
 
 module.exports = { clanCwlWars, cwlSummary };
