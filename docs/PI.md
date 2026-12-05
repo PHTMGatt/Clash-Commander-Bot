@@ -136,7 +136,7 @@ It should say `active (running)`. Live log:
 journalctl -u clash-commander -f
 ```
 
-You should see `Clash Commander online as ...` and `Slash commands registered (21)`.
+You should see `Clash Commander online as ...` and `Slash commands registered (24)`.
 
 The service starts on boot, restarts itself after a crash, shuts down cleanly on reboot, can only write to its `data/` folder, and is capped at 192 MB of memory.
 

@@ -9,6 +9,7 @@
     "health": "node src/health.js",
     "smoke": "node scripts/smoke.js",
     "dryrun": "node scripts/dryrun.js",
+    "preview": "node scripts/preview.js",
     "live-check": "node src/livecheck.js",
     "preflight": "node src/preflight.js"
   },

@@ -37,7 +37,7 @@ npm run dryrun
 | --- | --- |
 | `npm test` | `pass 71`, `fail 0` |
 | `npm run smoke` | `SMOKE PASS 39/39` |
-| `npm run dryrun` | `DRY RUN PASS 28/28` |
+| `npm run dryrun` | `DRY RUN PASS 34/34` |
 
 `npm run dryrun` runs **every** slash command once against sample data and prints exactly what a member would see, so you can read the bot's answers before it is ever online. It fails if a registered command is missing from the run.
 
@@ -91,7 +91,7 @@ It only reads. It tells you:
 | --- | --- | --- |
 | Bot identity | `"Clash Commander"` | `belongs to "War Oracle"`: wrong token in `.env` |
 | Servers | your server is listed | invite the bot (step 3) |
-| Slash commands | `none registered yet` before the first start is normal; `all 21 registered` after | restart the bot |
+| Slash commands | `none registered yet` before the first start is normal; `all 24 registered` after | restart the bot |
 | Player / Clan / War / Raid lines | `has ...` | a `✖ ... has no <field>` line means the real API differs from the sample data: stop and send that line to the developer |
 | Clan Games source | `"Games Champion" achievement present` | `/games` cannot count; report it |
 | War | `has ...`, or `not in a regular war`, or a warning about a private war log | private war log: `/mywar` and `/calls` cannot work for that clan (Clash API rule) |
@@ -108,7 +108,7 @@ Start the bot and leave the window open:
 npm start
 ```
 
-It must print `Clash Commander online as ...` and `Slash commands registered (21)`. Then in your test server:
+It must print `Clash Commander online as ...` and `Slash commands registered (24)`. Then in your test server:
 
 | Minute | Type | You should see | Fail if |
 | --- | --- | --- | --- |

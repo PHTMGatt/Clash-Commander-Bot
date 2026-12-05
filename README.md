@@ -12,9 +12,9 @@ It uses the official Clash of Clans API only ([developer.clashofclans.com](https
 
 Branch `gw/clash-commander-1204`, 2026-12-05 (local, not pushed):
 
-- `npm test`: 71/71 pass (stubs and fixtures, no network).
+- `npm test`: 90/90 pass (stubs and fixtures, no network).
 - `npm run smoke`: 39/39. The whole bot minus Discord's gateway against API fixtures: the alert and reminder loop, a restart, owner gates, maintenance and bad-key handling.
-- `npm run dryrun`: 28/28. Every one of the 23 command paths is run once and its reply printed.
+- `npm run dryrun`: 34/34. Every one of the 26 command paths is run once and its reply printed.
 - `npm run preflight` and `npm run live-check` are ready for when the tokens are in `.env`; both are tested against stubs only.
 - **Not done yet:** no run against real Discord or the live Clash API (no token has been set), nothing run on a Pi, Docker image not built. The API fixtures are hand-built to the documented format; `npm run live-check -- --tag "#TAG"` is what confirms them against the real API.
 
@@ -62,7 +62,7 @@ Requires Node 20+. Copy `deploy/env.example` to `.env` and fill it in. Never com
 
 ```bash
 npm ci
-npm test            # 71 tests, no network
+npm test            # 90 tests, no network
 npm run smoke       # the whole bot against fixtures, no tokens needed
 npm run dryrun      # every slash command once against fixtures, replies printed
 npm run preflight   # is this machine ready? env, data folder, command payload, Discord + Clash API reachability
@@ -110,3 +110,7 @@ The bot needs no privileged intents and no Administrator permission. It only nee
 | `src/lock.js` | One running copy per data folder |
 | `src/errors.js`, `src/owner.js`, `src/redact.js` | User messages, owner gate, log scrubbing |
 | `scripts/smoke.js`, `scripts/dryrun.js`, `test/fixtures/api/` | Smoke run, dry run of every command, and their API fixtures |
+
+## Clan server upgrade ("#1 Clan")
+
+Onboarding, War Room / League / Capital boards, owner-only admin and the additive server plan: see [docs/SERVER-UPGRADE.md](docs/SERVER-UPGRADE.md). Built and tested on fixtures only; nothing is live. Preview: `npm run preview` writes `docs/review/clan-identity.review.html`.
