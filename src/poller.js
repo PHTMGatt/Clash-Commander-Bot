@@ -26,7 +26,7 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
       // for the closest threshold instead of a burst whose "720m left" title is already wrong.
       const threshold = Math.min(...due);
       try {
-        await sendTo(config.alertsChannelId, { embeds: [alertEmbed(war, threshold)] });
+        await sendTo(config.alertsChannelId, { embeds: [alertEmbed(war, threshold)], allowedMentions: { parse: [] } });
       } catch (e) {
         // Not posted: un-mark these thresholds so the next poll retries instead of losing the alert.
         for (const t of due) fired.delete(alertKey(config.clanTag, war, t));
@@ -40,15 +40,18 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
       }
     } catch (e) {
       // /status shows the last poll. A 404 is "no war", not a failure.
-      const wasMaintenance = state.lastPoll?.error === 'game maintenance';
+      const previousError = state.lastPoll?.ok === false ? state.lastPoll.error : null;
       state.lastPoll = e.status === 404
         ? { at: now(), ok: true, warState: 'notInWar' }
         : e.status === 503
           ? { at: now(), ok: false, error: 'game maintenance' }
           : { at: now(), ok: false, error: e.status > 0 ? `HTTP ${e.status}` : 'request failed' };
-      // Maintenance can last an hour: say it once, not every poll.
-      if (e.status === 503) { if (!wasMaintenance) log.warn('Clash of Clans is in maintenance; polling continues quietly.'); }
-      else if (e.status !== 404) log.warn('War poll failed:', e.message);
+      // Maintenance can last an hour and a refused key lasts until someone fixes it: say each problem
+      // once (and again only after it changes or a good poll), not every few minutes in the journal.
+      const repeat = previousError !== null && previousError === state.lastPoll.error;
+      if (e.status === 404 || repeat) return;
+      if (e.status === 503) log.warn('Clash of Clans is in maintenance; polling continues quietly.');
+      else log.warn('War poll failed:', e.message);
     } finally {
       polling = false;
     }

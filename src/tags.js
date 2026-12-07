@@ -2,7 +2,9 @@
 const VALID = /^[0289PYLQGRJCUV]{3,12}$/;
 
 function cleanTag(raw) {
-  const t = decodeURIComponent(String(raw ?? '').trim()).replace(/^#/, '').toUpperCase().replace(/O/g, '0');
+  let t = String(raw ?? '').trim();
+  try { t = decodeURIComponent(t); } catch { /* a stray "%": fails the check below with a clear message */ }
+  t = t.replace(/^#/, '').toUpperCase().replace(/O/g, '0');
   if (!VALID.test(t)) throw Object.assign(new Error(`"${raw}" is not a valid Clash of Clans tag`), { status: 400 });
   return t;
 }

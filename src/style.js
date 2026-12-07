@@ -11,12 +11,14 @@ function sourceLine(source = 'auto') {
   return { auto: `Data: ${AUTO}`, manual: `Data: ${MANUAL}`, mixed: `Data: ${AUTO} · calls and names: ${MANUAL}`, bot: 'Data: bot status (live)' }[source];
 }
 
-// Sets colour and the footer "Clash Commander · <section> · Data: ...". Works on EmbedBuilder and plain objects.
-function brand(embed, section, { color = COLOR.gold, source = 'auto', note = '' } = {}) {
+// Sets colour, the footer "Clash Commander · <section> · Data: ..." and the timestamp (when the card was
+// made, or last refreshed for a standing board). Works on EmbedBuilder and plain objects.
+function brand(embed, section, { color = COLOR.gold, source = 'auto', note = '', at = Date.now() } = {}) {
   const text = `Clash Commander · ${section} · ${sourceLine(source)}${note ? ` · ${note}` : ''}`.slice(0, 2048);
-  if (typeof embed.setFooter === 'function') return embed.setColor(color).setFooter({ text });
+  if (typeof embed.setFooter === 'function') return embed.setColor(color).setFooter({ text }).setTimestamp(at);
   embed.color = color;
   embed.footer = { text };
+  embed.timestamp = new Date(at).toISOString();
   return embed;
 }
 

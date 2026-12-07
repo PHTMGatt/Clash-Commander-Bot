@@ -16,7 +16,8 @@ function parseTime(value) {
 }
 
 function remainingAttacks(war) {
-  const apm = war.attacksPerMember ?? 0;
+  // CWL rounds come without attacksPerMember (one attack each); regular wars always send it.
+  const apm = war.attacksPerMember ?? 1;
   const remaining = (war.clan?.members ?? [])
     .map((m) => ({ name: m.name, left: Math.max(0, apm - (Array.isArray(m.attacks) ? m.attacks.length : 0)) }))
     .filter((x) => x.left > 0)

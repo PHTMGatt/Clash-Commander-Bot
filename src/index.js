@@ -1,12 +1,13 @@
 // Clash Commander: competitive Clash of Clans player companion + home-clan war alerts + channel tools.
 // Tokens come from the environment only (see deploy/env.example). Nothing here prints them.
-const { Client, GatewayIntentBits, Events } = require('discord.js');
+const { Client, Events } = require('discord.js');
 const { load } = require('./config');
 const { createClient } = require('./coc');
 const { createApp } = require('./app');
 const { appOwnerIds } = require('./owner');
 const { installLogRedaction } = require('./redact');
 const { acquireLock } = require('./lock');
+const { clientOptions, createPollLoop, createShutdown } = require('./runtime');
 
 function main() {
   let config;
@@ -32,7 +33,7 @@ function main() {
   }
   process.on('exit', () => lock.release());
 
-  const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+  const client = new Client(clientOptions()); // Guilds only; allowedMentions parse [] for everything
   const coc = createClient({ token: config.cocToken, clanTag: config.clanTag });
   const app = createApp({
     config, coc,
@@ -41,7 +42,7 @@ function main() {
     sendDM: async (userId, content) => (await client.users.fetch(userId)).send({ content, allowedMentions: { parse: [] } }),
   });
 
-  let timer = null;
+  const loop = createPollLoop({ tick: () => app.tick(), everyMs: config.pollSeconds * 1000 });
   client.once(Events.ClientReady, async () => {
     console.log(`Clash Commander online as ${client.user.tag}`);
     try {
@@ -58,8 +59,7 @@ function main() {
         console.warn('Could not read the application owner; owner-only commands stay locked. Set OWNER_IDS.', err.message);
       }
     }
-    app.tick();
-    timer = setInterval(() => app.tick(), config.pollSeconds * 1000);
+    loop.start(); // idempotent: never a second timer
   });
 
   client.on(Events.InteractionCreate, (interaction) => {
@@ -71,20 +71,11 @@ function main() {
   });
   client.on(Events.Error, (err) => console.error('Discord client error:', err.message));
   client.on(Events.ShardDisconnect, (ev) => console.warn(`Discord disconnected (code ${ev?.code}); discord.js will reconnect.`));
+  client.on(Events.ShardReconnecting, () => console.warn('Discord gateway reconnecting...'));
+  client.on(Events.ShardResume, () => console.log('Discord gateway resumed.'));
 
   // Graceful shutdown: systemd sends SIGTERM on stop/restart/reboot; Ctrl+C sends SIGINT.
-  let closing = false;
-  async function shutdown(signal, code = 0) {
-    if (closing) return;
-    closing = true;
-    console.log(`${signal}: shutting down`);
-    const hard = setTimeout(() => process.exit(code || 1), 12000);
-    hard.unref();
-    clearInterval(timer);
-    try { await app.stop(); } catch { /* keep going */ }
-    try { await client.destroy(); } catch { /* keep going */ }
-    process.exit(code);
-  }
+  const shutdown = createShutdown({ stopLoop: () => loop.stop(), app, client });
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
   // A stray rejection is logged, not fatal. A real exception leaves the process in an unknown

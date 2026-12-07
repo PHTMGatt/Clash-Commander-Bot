@@ -8,6 +8,12 @@ const keyOf = (tag, war, t) => `me:${tag}:${war.startTime || war.preparationStar
 
 const raidKey = (tag, season, t) => `raid:${tag}:${season.startTime || 'x'}:${t}`;
 
+// Discord errors that retrying cannot fix: DMs closed to the bot (50007), unknown user (10013).
+// The reminder stays marked as sent, so a member with closed DMs is tried once per threshold, not
+// on every poll for hours. Anything else (Discord down, network) is retried next pass.
+const PERMANENT_DM = new Set([50007, 10013]);
+const permanentDm = (e) => PERMANENT_DM.has(e?.code) || PERMANENT_DM.has(e?.rawError?.code);
+
 // Raid weekends run Friday 07:00 UTC to Monday 07:00 UTC; skip the API calls on the other days.
 function raidWeekendPossible(now = Date.now()) {
   const d = new Date(now);
@@ -25,6 +31,7 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
     const raidByClan = new Map();
     const raidsOn = raidThresholds.length > 0 && typeof coc.capitalRaids === 'function' && raidWeekendPossible(now());
     let maintenance = false;
+    let dirty = false; // fired keys kept for undeliverable DMs must be saved too
     try {
       for (const user of links.reminderUsers()) {
         for (const tag of user.tags) {
@@ -45,6 +52,7 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
               await sendDM(user.id, `⚔️ **${p.name}**: ${me.left} attack${me.left === 1 ? '' : 's'} left in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name ?? '?'}**, ends in ${h}h ${m}m.`);
               sent += 1;
             } catch (e) {
+              if (permanentDm(e)) { log.warn(`Reminder not delivered: user ${user.id} does not accept DMs from the bot.`); dirty = true; continue; }
               due.forEach((t) => fired.delete(keyOf(p.tag, war, t))); // retry next pass
               throw e;
             }
@@ -54,7 +62,7 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
           }
         }
       }
-      if (sent) { try { saveFired(fired); } catch (e) { log.warn('Could not save reminders:', e.message); } }
+      if (sent || dirty) { try { saveFired(fired); } catch (e) { log.warn('Could not save reminders:', e.message); } }
       return sent;
     } finally {
       running = false;
@@ -75,6 +83,7 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
           await sendDM(user.id, `🏰 **${p.name}**: ${me.left} raid attack${me.left === 1 ? '' : 's'} left in **${p.clan.name}**'s raid weekend, ends in ${Math.floor(mins / 60)}h ${mins % 60}m.`);
           return 1;
         } catch (e) {
+          if (permanentDm(e)) { log.warn(`Raid reminder not delivered: user ${user.id} does not accept DMs from the bot.`); dirty = true; return 0; }
           due.forEach((t) => fired.delete(raidKey(p.tag, season, t)));
           throw e;
         }
@@ -107,4 +116,4 @@ async function liveWar(coc, clanTag, { includePrep = false } = {}) {
   }
 }
 
-module.exports = { createReminders, liveWar, keyOf, raidKey, raidWeekendPossible };
+module.exports = { createReminders, liveWar, keyOf, raidKey, raidWeekendPossible, permanentDm };

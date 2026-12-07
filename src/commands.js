@@ -163,7 +163,7 @@ async function handle(interaction, ctx) {
           const file = snapshotFile(config);
           if (!fs.existsSync(file)) return await interaction.editReply('⚠️ No snapshot saved yet. Run `/war status` once or wait a few minutes.');
           const target = config.statsChannelId || interaction.channelId;
-          await ctx.sendTo(target, { embeds: [warStatsEmbed(JSON.parse(fs.readFileSync(file, 'utf8')))] });
+          await ctx.sendTo(target, { embeds: [warStatsEmbed(JSON.parse(fs.readFileSync(file, 'utf8')))], allowedMentions: { parse: [] } });
           return await interaction.editReply(`✅ Posted in <#${target}>.`);
         }
 
@@ -172,7 +172,7 @@ async function handle(interaction, ctx) {
         let war;
         try {
           war = await ctx.coc.currentWar();
-          await ctx.sendTo(target, { embeds: [warStatusEmbed(war)] });
+          await ctx.sendTo(target, { embeds: [warStatusEmbed(war)], allowedMentions: { parse: [] } });
         } catch (e) {
           if (e.status === 404) return await interaction.editReply('⚠️ No active war right now.');
           if (e.status === undefined) throw e; // Discord could not post: handled by the outer catch
@@ -222,7 +222,7 @@ async function handle(interaction, ctx) {
         const perms = new PermissionsBitField(me.permissions).toArray().join(', ');
         return await interaction.reply({
           embeds: [
-            {
+            brand({
               title: '🤖 Bot identity',
               fields: [
                 { name: 'Server', value: interaction.guild.name, inline: true },
@@ -230,7 +230,7 @@ async function handle(interaction, ctx) {
                 { name: 'Roles', value: me.roles.cache.map((r) => r.name).join(', ').slice(0, 900) || 'None' },
                 { name: 'Permissions', value: perms.slice(0, 900) || 'None' },
               ],
-            },
+            }, 'Server', { color: COLOR.iron, source: 'bot' }),
           ],
           ...eph,
         });
