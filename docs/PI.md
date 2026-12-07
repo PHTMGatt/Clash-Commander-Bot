@@ -3,8 +3,8 @@
 Exact steps for a Raspberry Pi 3, 4, 5 or Zero 2 W running **64-bit Raspberry Pi OS** (Bookworm or newer).
 Every command is run on the Pi. Time: about 15 minutes.
 
-> Status 2026-12-04: these steps are written from the code and the unit file. They have **not been run on a
-> real Pi yet**. `npm test` and `npm run smoke` pass on the PC.
+> Status 2026-12-07: these steps are written from the code and the unit file. They have **not been run on a
+> real Pi yet**. `npm test` (128), `npm run smoke` (39) and `npm run dryrun` (40) pass on the PC, offline.
 
 ## What you need first
 
@@ -136,7 +136,7 @@ It should say `active (running)`. Live log:
 journalctl -u clash-commander -f
 ```
 
-You should see `Clash Commander online as ...` and `Slash commands registered (24)`.
+You should see `Clash Commander online as ...` and `Slash commands registered (25)`.
 
 The service starts on boot, restarts itself after a crash, shuts down cleanly on reboot, can only write to its `data/` folder, and is capped at 192 MB of memory.
 
@@ -154,6 +154,17 @@ Health check from the shell (exit code 0 = healthy):
 cd /opt/bots/Clash-Commander-Bot && sudo -u bots npm run health
 ```
 
+It prints one JSON line, for example `{"ok":true,"reason":"ok","ageSeconds":42,"rssMb":71,"heapMb":38,"api":"ok","gateway":"up"}`:
+
+| Field | Meaning |
+| --- | --- |
+| `ok` / `reason` | `false` when the poll loop has not finished a pass for 3 polls + 1 minute (stuck or stopped), or Discord has been disconnected for more than 10 minutes. `reason` says which |
+| `api` | `down` during game maintenance, a refused key/IP or no network. Reported only: restarting cannot fix it, so it never makes `ok` false |
+| `gateway` | `up` or `down`: the Discord connection at the last pass |
+| `rssMb`, `heapMb` | memory at the last pass (the unit caps the heap at 96 MB and the process at 192 MB) |
+
+The bot also restarts itself if Discord stays disconnected for 15 minutes straight: it logs `Discord connection down for 15 minutes; restarting.`, exits with code 1, and systemd starts a clean copy 10 seconds later.
+
 ## Day to day
 
 | Task | Command |
@@ -164,7 +175,23 @@ cd /opt/bots/Clash-Commander-Bot && sudo -u bots npm run health
 | Update (git install) | `cd /opt/bots/Clash-Commander-Bot && sudo -u bots git pull && sudo -u bots npm ci --omit=dev && sudo -u bots npm run smoke && sudo systemctl restart clash-commander` |
 | Back up the data | `sudo tar czf ~/clash-commander-data-$(date +%F).tgz -C /opt/bots/Clash-Commander-Bot data` |
 
-`data/` holds linked accounts, reminders already sent, base calls, Clan Games baselines and settings. Public game data only, no tokens. Each file is written atomically and keeps a `.bak` copy, so a power cut does not lose it.
+`data/` holds linked accounts, reminders already sent, base calls, Clan Games baselines, the war tracker (which war posts were already made) and settings. Public game data only, no tokens. Each file is written atomically and keeps a `.bak` copy, so a power cut does not lose it.
+
+Logs stay small: the bot logs a lasting problem (maintenance, a refused key) once, not every poll. To cap the journal on a small SD card anyway, set `SystemMaxUse=100M` in `/etc/systemd/journald.conf` and run `sudo systemctl restart systemd-journald`.
+
+## Updating to the 2026-12-07 version
+
+Nothing to migrate: the new state file (`data/war_tracker.json`) is created by itself, and every old setting keeps working.
+
+1. Update the code (the "Update" line in the table above), which also runs the smoke test.
+2. Optional, in `.env` (see `deploy/env.example`):
+   - `WAR_FEED_CHANNEL_ID`: the channel for the live attack feed. Without it there is no feed.
+   - `WAR_REPORT_CHANNEL_ID`: where the matchup, war report and raid weekend summary go. Without it they go to `WAR_STATS_CHANNEL_ID`, else to `WAR_ALERTS_CHANNEL_ID`.
+   - `WAR_REPORTS=off`: no matchup, war report or raid weekend summary.
+3. `sudo systemctl restart clash-commander`. The bot re-registers its commands on start (`Slash commands registered (25)`), which adds `/help`, `/war matchup` and `/war report`. With `GUILD_ID` set they appear at once; globally, within an hour.
+4. `sudo -u bots npm run health` should print `"ok":true` within a few minutes.
+
+If the bot is restarted in the middle of a war, it does not post a matchup for that war and its feed starts from that moment, so the channel is not flooded.
 
 ## If something is wrong
 
@@ -174,7 +201,9 @@ cd /opt/bots/Clash-Commander-Bot && sudo -u bots npm run health
 | Worked for days, then every Clash command says the key does not allow this IP | Your ISP changed the Pi's public IP. Repeat steps 5 and 6, then restart |
 | Commands do not show up | Global registration takes up to an hour. Set `GUILD_ID` and restart for instant |
 | No reminder DMs | The member's DMs are closed for that server, or the clan's war log is private |
-| "Clash of Clans is in maintenance" | The game is down. The bot backs off and recovers by itself |
+| "Clash of Clans is in maintenance" | The game is down. The bot backs off (up to 15 minutes between war polls, reminders paused) and recovers by itself |
+| `npm run health` says `Discord connection down` | The Pi lost its network or Discord is down. The bot restarts itself after 15 minutes; check `ping discord.com` and `journalctl -u clash-commander -n 40` |
+| No matchup, feed or report posts | `CLAN_TAG` not set, `/war alerts` is off, `WAR_REPORTS=off`, or no channel: the feed needs `WAR_FEED_CHANNEL_ID`; the others need a report, stats or alerts channel. `npm run preflight` shows which are on |
 | `/status` shows a red Clash API line | Read the status code there: 403 = key/IP, network = Pi offline |
 
 ## Before retiring War Oracle

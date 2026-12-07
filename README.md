@@ -10,15 +10,26 @@ It uses the official Clash of Clans API only ([developer.clashofclans.com](https
 
 ## Status
 
-Branch `gw/clash-commander-1204`, 2026-12-05 (local, not pushed):
+Branch `gw/clash-op-1207`, 2026-12-07 (local, not pushed):
 
-- `npm test`: 92/92 pass (stubs and fixtures, no network).
+- `npm test`: 128/128 pass (stubs and fixtures, no network).
 - `npm run smoke`: 39/39. The whole bot minus Discord's gateway against API fixtures: the alert and reminder loop, a restart, owner gates, maintenance and bad-key handling.
-- `npm run dryrun`: 34/34. Every one of the 26 command paths is run once and its reply printed.
+- `npm run dryrun`: 40/40. Every one of the 29 command paths is run once and its reply printed, plus the matchup, feed and report cards the bot posts by itself.
 - `npm run preflight` and `npm run live-check` are ready for when the tokens are in `.env`; both are tested against stubs only.
-- **Not done yet:** no run against real Discord or the live Clash API (no token has been set), nothing run on a Pi, Docker image not built. The API fixtures are hand-built to the documented format; `npm run live-check -- --tag "#TAG"` is what confirms them against the real API.
+- **Not done yet:** no run against real Discord or the live Clash API, nothing run on a Pi, Docker image not built. The API fixtures are hand-built to the documented format; `npm run live-check -- --tag "#TAG"` is what confirms them against the real API.
 
 **Going live: [docs/LIVE-CHECK.md](docs/LIVE-CHECK.md)** (what it needs, the read-only check, and a 5-minute Discord script).
+
+## What's new (2026-12-07)
+
+- **War intelligence for the home clan** (regular wars and CWL rounds): a **matchup** card at war start (Town Hall spread, hero levels, a mirror plan that never sends anyone up a Town Hall), an optional **live attack feed** (one card per poll: stars, destruction, fresh hit or cleanup, triples, attacking up or down) and an **end-of-war report** (result, MVPs by stars that really counted, best defenses, missed attacks). On demand: `/war matchup`, `/war report`.
+- **CWL in the home-clan tools:** during league week the threshold alerts, `/war status`, the snapshot and the war posts follow the live league round (before, `/currentwar` said "not in war" all week).
+- **Raid weekend summary** posted once after each weekend: loot, top raiders, attacks left unused, members who never raided.
+- **`/help`** grouped by what each command is for; command descriptions rewritten; **autocomplete** for your own linked accounts on every personal `tag` option.
+- **Safer linking:** one Discord member per Clash account. A tag someone else holds can only be moved with the in-game API token (proof of ownership today), in `/link` and in onboarding.
+- **Reminder DMs** show the end time as Discord timestamps, so every member sees it in their own time zone.
+- **24/7:** poll backoff after repeated API outages (max 15 minutes) and no reminder/board calls while the API is down for everyone; a gateway watchdog restarts the process if Discord stays disconnected for 15 minutes; the heartbeat records the Discord and API state and `npm run health` fails when Discord has been down for 10 minutes; the API response cache is capped at 200 entries.
+- **Alerts off** (`/war alerts mode:off`) now keeps polling so `/status` stays true; it silences every automatic channel post (alerts, matchup, feed, reports).
 
 ## Player companion (works in any clan)
 
@@ -37,6 +48,8 @@ Branch `gw/clash-commander-1204`, 2026-12-05 (local, not pushed):
 | `/call base:N`, `/uncall base:N`, `/calls` | Base-call board for your current war or CWL round. One caller per base, as many calls as you have attacks. `/calls` is posted for everyone |
 | `/remind mode:on\|off` | DMs you 2h and 30m before a war or CWL round ends, and 8h and 90m before raid weekend ends, if you still have attacks. One DM per threshold, and it survives restarts |
 
+`/help` lists every command by group. On every `tag` option that means one of *your* accounts, Discord suggests your linked accounts by name as you type (you can still type any tag).
+
 Replies are ephemeral (only you see them), except `/calls`, which is a board for the clan. The data stored is public game data only (tags, levels, calls, Clan Games baselines) in `data/`. In-game API tokens are checked once and never stored.
 
 A clan with a **private war log** can't show `/mywar`, `/calls` or send war reminders. That's a Clash API rule.
@@ -47,12 +60,31 @@ A clan with a **private war log** can't show `/mywar`, `/calls` or send war remi
 
 | Command | Who | What it does |
 | --- | --- | --- |
-| `/ping`, `/status` | anyone | Online check. Status shows uptime, Node version, the last war poll, alerts, Clash API health and linked accounts |
-| `/war status\|stats` | anyone | Home clan war status and last snapshot |
-| `/war alerts on\|off` | Manage Server or bot owner | Turns channel alerts on or off. Saved, survives restarts |
+| `/help`, `/ping`, `/status` | anyone | Commands by group; online check; health (uptime, Node, last war poll, alerts, Clash API, linked accounts) |
+| `/war status\|stats` | anyone | Home clan war status (posted to `WAR_STATUS_CHANNEL_ID` or here) and the last saved snapshot |
+| `/war matchup` | anyone | Town Hall spread, hero levels (read at war start), mirrors by Town Hall and a suggested first-hit plan |
+| `/war report` | anyone | Result, MVPs, triples, best defenses, missed attacks; for the live war, or the last saved one |
+| `/war alerts on\|off` | **bot owner only** | Turns every automatic channel post on or off (alerts, matchup, feed, reports). Saved, survives restarts |
 | `/lockdown`, `/unlock` | Manage Channels or bot owner | Stops or allows @everyone sending in this channel |
 | `/cleanup count confirm` | **bot owner only** | Deletes the bot's own recent messages. Without `confirm:True` it only previews the count. It is the only command that deletes Discord messages |
+| `/panel kind` | **bot owner only** | Posts a standing board (welcome, war room, league, capital) that the bot keeps up to date |
 | `/whoami` | Manage Server or bot owner | The bot's roles and permissions here |
+
+All `/war` commands follow the live CWL round during league week.
+
+### What the bot posts by itself (home clan)
+
+None of these ever pings anyone (`allowedMentions` is empty for every message).
+
+| Post | When | Where |
+| --- | --- | --- |
+| Threshold alert (who still has attacks) | `ALERT_MINUTES` before the war or CWL round ends (default 12h, 2h, 30m) | `WAR_ALERTS_CHANNEL_ID` |
+| Matchup | once per war: on preparation day, or in the first two hours of battle day | `WAR_REPORT_CHANNEL_ID`, else `WAR_STATS_CHANNEL_ID`, else the alerts channel |
+| Live attack feed | each poll with new attacks (one batched card, max 15 lines) | `WAR_FEED_CHANNEL_ID` only; off when unset |
+| War report | once when the war or CWL round ends | report channel (as for the matchup) |
+| Raid weekend summary | once, Monday after the weekend ends | report channel |
+
+`WAR_REPORTS=off` turns the matchup, war report and raid weekend summary off. Every post is remembered in `data/` so a restart never repeats one, and a war first seen in the middle of battle day starts its feed from that moment instead of posting everything at once.
 
 The bot owner is `OWNER_IDS`, or the owner of the Discord application when that is empty. If neither can be read, owner-only commands stay locked.
 
@@ -62,7 +94,7 @@ Requires Node 20+. Copy `deploy/env.example` to `.env` and fill it in. Never com
 
 ```bash
 npm ci
-npm test            # 92 tests, no network
+npm test            # 128 tests, no network
 npm run smoke       # the whole bot against fixtures, no tokens needed
 npm run dryrun      # every slash command once against fixtures, replies printed
 npm run preflight   # is this machine ready? env, data folder, command payload, Discord + Clash API reachability
@@ -79,6 +111,8 @@ The bot needs no privileged intents and no Administrator permission. It only nee
 
 - **Clash API:** at most 4 requests in flight and about 16 per second; retries with exponential backoff and jitter on 429 (honours `Retry-After`), 5xx, timeouts and network errors; never retries 400/403/404. A 20-second cache and in-flight de-duplication keep a reminder pass cheap.
 - **Maintenance (503):** the bot stops calling for 60 seconds at a time, tells users "in maintenance", logs it once, and recovers by itself.
+- **Outages:** after two failed war polls in a row (maintenance, refused key/IP, no network) the poll backs off 2, 4, 8... poll intervals, at most 15 minutes, and reminders, boards and Clan Games sampling pause until the API answers again.
+- **Discord:** discord.js reconnects by itself; if the connection is still down after 15 minutes the bot exits with code 1 and systemd starts a clean copy.
 - **Errors to users:** every failure is a short message that says what to do (bad tag, private war log, key not valid for this IP, rate limit, maintenance, network). No stack traces or raw API text.
 - **Storage:** small JSON files in `DATA_DIR`. Each write goes to a temp file, is fsynced, the previous copy is kept as `.bak`, then renamed into place. A file corrupted by a power cut is recovered from `.bak` on start.
 - **Restarts:** sent alerts, sent reminders, links, calls, Clan Games baselines and the alerts on/off setting all survive a reboot. Nothing is sent twice.
@@ -92,7 +126,7 @@ The bot needs no privileged intents and no Administrator permission. It only nee
 
 - **systemd (recommended):** `deploy/clash-commander.service`. It's hardened: only `data/` is writable, `MemoryMax=192M`, a 96 MB heap cap, restart on failure, clean stop on reboot.
 - **Docker (optional):** `Dockerfile`, with `node:22-alpine`, a non-root user, `HEALTHCHECK` from `src/health.js`, and data in a volume. Run it with `docker run --restart on-failure:5 --env-file .env -v cc-data:/app/data clash-commander`. Not built or tested yet.
-- **Health:** no HTTP port is opened. The bot writes `data/heartbeat.json` (time and RSS) every poll, and `node src/health.js` checks it.
+- **Health:** no HTTP port is opened. The bot writes `data/heartbeat.json` every poll (time, RSS and heap, Discord connection, Clash API state), and `npm run health` checks it: exit 1 if the poll loop is stale or Discord has been down for more than 10 minutes. A Clash API outage is reported but is not a failure (a restart cannot fix the game).
 - **The Clash API key is locked to the public IP**, so the Pi's network needs its own key.
 
 ## Code map
@@ -105,7 +139,8 @@ The bot needs no privileged intents and no Administrator permission. It only nee
 | `src/store.js` | Atomic JSON files with backup recovery |
 | `src/commands.js`, `src/companion.js` | Slash commands |
 | `src/raids.js`, `src/games.js`, `src/donations.js`, `src/calls.js` | Raid weekend, Clan Games, donations, base calls |
-| `src/war.js`, `src/cwl.js`, `src/player.js`, `src/reminders.js`, `src/poller.js` | War, CWL, profile, DM reminders, channel alerts |
+| `src/war.js`, `src/cwl.js`, `src/player.js`, `src/reminders.js`, `src/poller.js` | War, CWL, profile, DM reminders, channel alerts (CWL-aware home war, backoff) |
+| `src/intel.js`, `src/tracker.js` | War intelligence (attack classification, matchup, feed, report) and the once-per-war posting |
 | `src/preflight.js`, `src/livecheck.js`, `src/validate.js`, `src/health.js` | Preflight, read-only live check, command-payload check, heartbeat |
 | `src/lock.js` | One running copy per data folder |
 | `src/errors.js`, `src/owner.js`, `src/redact.js` | User messages, owner gate, log scrubbing |

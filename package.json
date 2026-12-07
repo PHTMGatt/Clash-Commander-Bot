@@ -1,7 +1,7 @@
 {
   "name": "clash-commander",
-  "version": "3.2.0",
-  "description": "Clash of Clans competitive player companion for Discord: linked accounts, war and CWL tracking, attack and raid reminders, Clan Games, donations, base calls, upgrade progress, plus home-clan alerts and channel tools",
+  "version": "3.3.0",
+  "description": "Clash of Clans companion for Discord: linked accounts, war and CWL tracking, war intelligence (matchup, live attack feed, war reports), attack and raid reminders, Clan Games, donations, base calls, upgrade progress, plus home-clan alerts and channel tools",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

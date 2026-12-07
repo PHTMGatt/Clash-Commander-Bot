@@ -134,3 +134,17 @@ test('reminders: the DM carries the end time as Discord timestamps (each member 
   const s = Math.floor(end / 1000);
   assert.match(dms[0], new RegExp(`ends in 1h 40m \\(<t:${s}:t>, <t:${s}:R>\\)`));
 });
+
+test('War Oracle parity: BOT_COMMANDS_CHANNEL_ID keeps every command in one channel', async () => {
+  const { app } = makeApp({ commandsChannelId: '222222222222222222' });
+  for (const name of ['ping', 'war', 'mywar', 'help']) {
+    const i = fakeInteraction(name, {}, { channelId: 'elsewhere', sub: name === 'war' ? 'status' : null });
+    await app.handle(i);
+    assert.match(i.text, /Use commands in <#222222222222222222>/, `/${name}`);
+    assert.equal(i.ephemeral, true);
+  }
+  const ok = fakeInteraction('ping', {}, { channelId: '222222222222222222' });
+  await app.handle(ok);
+  assert.match(ok.text, /online/);
+  await app.stop();
+});

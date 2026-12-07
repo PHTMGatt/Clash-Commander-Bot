@@ -34,11 +34,14 @@ async function runPreflight({ env = process.env, offline = false, fetchImpl = fe
   else add('ok', 'COC_TOKEN', 'set');
   if (config) {
     add(config.clanTag ? 'ok' : 'skip', 'CLAN_TAG', config.clanTag ? 'set (home-clan /war and channel alerts on)' : 'not set (optional: only the home-clan tools need it)');
-    for (const [key, label] of [['GUILD_ID', 'guildId'], ['WAR_ALERTS_CHANNEL_ID', 'alertsChannelId'], ['WAR_STATUS_CHANNEL_ID', 'statusChannelId'], ['WAR_STATS_CHANNEL_ID', 'statsChannelId'], ['BOT_COMMANDS_CHANNEL_ID', 'commandsChannelId']]) {
+    for (const [key, label] of [['GUILD_ID', 'guildId'], ['WAR_ALERTS_CHANNEL_ID', 'alertsChannelId'], ['WAR_STATUS_CHANNEL_ID', 'statusChannelId'], ['WAR_STATS_CHANNEL_ID', 'statsChannelId'], ['BOT_COMMANDS_CHANNEL_ID', 'commandsChannelId'], ['WAR_FEED_CHANNEL_ID', 'feedChannelId'], ['WAR_REPORT_CHANNEL_ID', 'reportChannelId']]) {
       const v = config[label];
       if (v && !SNOWFLAKE.test(v)) add('fail', key, 'set, but it is not a Discord id (digits only; right-click > Copy ID)');
     }
     if (config.clanTag && !config.alertsChannelId) add('warn', 'WAR_ALERTS_CHANNEL_ID', 'not set: war alerts have nowhere to post');
+    if (config.clanTag) {
+      add('skip', 'War posts', `${config.warReports && config.reportChannelId ? 'matchup, war report and raid weekend summary on' : 'matchup, war report and raid weekend summary off'}${config.feedChannelId ? '; live attack feed on' : '; live attack feed off (set WAR_FEED_CHANNEL_ID to turn it on)'}`);
+    }
     const rawOwners = String(env.OWNER_IDS || '').split(',').map((x) => x.trim()).filter(Boolean);
     if (rawOwners.length !== config.ownerIds.length) add('fail', 'OWNER_IDS', 'contains something that is not a Discord user id');
     else add(config.ownerIds.length ? 'ok' : 'skip', 'OWNER_IDS', config.ownerIds.length ? `${config.ownerIds.length} owner id(s)` : 'not set: the Discord application\'s owner is used');
