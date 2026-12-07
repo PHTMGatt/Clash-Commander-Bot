@@ -95,7 +95,7 @@ async function live(rigOpts, { env = liveEnv(), tag = '#2PP0JC8' } = {}) {
 test('live check: passes on a healthy setup, reads only, and prints no secret', async () => {
   const { r, text, seen } = await live();
   assert.equal(r.ok, true, text);
-  for (const m of [/Bot identity: "Clash Commander"/, /Servers: 1: Iron Wolves HQ/, /Slash commands: all 25 registered globally/, /Clan Games source: "Games Champion" achievement present/, /Raid member: has tag, name, attacks, attackLimit, bonusAttackLimit, capitalResourcesLooted/, /War member: has/, /Bot process: not started yet/, /LIVE CHECK PASSED/]) assert.match(text, m);
+  for (const m of [/Bot identity: "Clash Commander"/, /Servers: 1: Iron Wolves HQ/, /Slash commands: all 25 registered globally/, /Clan Games source: "Games Champion" achievement present/, /Raid member: has tag, name, attacks, attackLimit, bonusAttackLimit, capitalResourcesLooted/, /War member: has/, /War attack \(feed, report\): has attackerTag, defenderTag, stars, destructionPercentage, order/, /Bot process: not started yet/, /LIVE CHECK PASSED/]) assert.match(text, m);
   assert.ok(seen.every((s) => s.method === 'GET'), 'the live check must never write');
   assert.ok(seen.every((s) => !/verifytoken|\/messages|\/channels/.test(s.url)));
   assert.ok(!text.includes(DISCORD_TOKEN) && !text.includes(COC_KEY) && !/NNNN|hhhh/.test(text));

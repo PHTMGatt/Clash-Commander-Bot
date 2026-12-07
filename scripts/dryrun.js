@@ -130,6 +130,21 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
     line(discord.posts.length >= 7, 'the alert poll, /war status|stats and the four /panel boards posted to channels');
     line(state.locked === false && state.deleted === 3, '/lockdown, /unlock and /cleanup acted on the (fake) channel');
 
+    // The cards the bot posts by itself over one war, drawn from the fixture war (the real
+    // functions, the fixture data): matchup at the start, a feed card, the report at the end.
+    out('\nWar posts the bot makes by itself (fixture war):');
+    const intel = require('../src/intel');
+    const war = JSON.parse(fs.readFileSync(path.join(dataDir, 'war_snapshot.json'), 'utf8'));
+    const cards = [
+      ['matchup at war start', intel.matchupEmbed({ ...war, state: 'preparation' }), /Matchup: Iron Wolves vs Night Raiders/],
+      ['live feed card', intel.feedEmbed(war, intel.newAttacksSince(war, 3)), /War feed: Iron Wolves vs Night Raiders[\s\S]*(fresh|cleanup)/],
+      ['end-of-war report', intel.reportEmbed({ ...war, state: 'warEnded' }), /Victory: Iron Wolves vs Night Raiders[\s\S]*MVPs[\s\S]*Missed attacks/],
+    ];
+    for (const [label, embed, expect] of cards) {
+      const t = readable({ replies: [{ embeds: [embed] }] });
+      line(expect.test(t), label, verbose ? show(t) : '');
+    }
+
     const missing = commandPaths(app.definitions).filter((p) => !seen.has(p));
     line(missing.length === 0, `every registered command was exercised (${commandPaths(app.definitions).length} command paths)`, missing.length ? show(`not exercised: ${missing.join(', ')}`) : '');
     const unknown = [...seen].filter((p) => !commandPaths(app.definitions).includes(p));
