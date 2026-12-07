@@ -45,7 +45,7 @@ sudo useradd --system --create-home --home-dir /opt/bots --shell /usr/sbin/nolog
 **3a. From GitHub** (once the branch is merged):
 
 ```bash
-sudo -u bots git clone https://github.com/PHTMGatt/War-Oracle-Bot.git /opt/bots/Clash-Commander-Bot
+sudo -u bots git clone https://github.com/PHTMGatt/Clash-Commander-Bot.git /opt/bots/Clash-Commander-Bot
 ```
 
 **3b. Or copy it from the PC** (works today; run this one on the PC, in PowerShell, with the Pi's name or address):

@@ -1,6 +1,6 @@
 # Clash Commander
 
-[![CI](https://github.com/PHTMGatt/War-Oracle-Bot/actions/workflows/ci.yml/badge.svg)](https://github.com/PHTMGatt/War-Oracle-Bot/actions/workflows/ci.yml)
+[![CI](https://github.com/PHTMGatt/Clash-Commander-Bot/actions/workflows/ci.yml/badge.svg)](https://github.com/PHTMGatt/Clash-Commander-Bot/actions/workflows/ci.yml)
 
 **Clash Commander** is a Discord bot for competitive Clash of Clans players. It follows **you**, not one clan. Link your account, and it keeps working whichever clan you're in today. It shows your war and Clan War League attacks, DMs you before a war ends if you still have attacks, and tracks what you've upgraded.
 
