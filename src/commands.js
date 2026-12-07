@@ -1,9 +1,11 @@
 // Clash Commander: one command set. Home-clan war tools and channel safety tools, plus the
 // clan-agnostic player companion (./companion.js).
-const fs = require('fs');
 const path = require('path');
 const { SlashCommandBuilder, PermissionFlagsBits, PermissionsBitField, MessageFlags } = require('discord.js');
 const { warStatusEmbed, warStatsEmbed } = require('./war');
+const { matchupEmbed, reportEmbed } = require('./intel');
+const { homeWar } = require('./poller');
+const { readJsonSafe } = require('./store');
 const companion = require('./companion');
 const { friendlyError } = require('./errors');
 const { isOwner } = require('./owner');
@@ -12,51 +14,82 @@ const { brand, COLOR } = require('./style');
 const startedAt = Date.now();
 
 const definitions = [
+  new SlashCommandBuilder().setName('help').setDescription('Every command, grouped by what it is for'),
   new SlashCommandBuilder().setName('ping').setDescription('Check that the bot is online'),
-  new SlashCommandBuilder().setName('status').setDescription('Bot health: uptime, war polling and alerts'),
+  new SlashCommandBuilder().setName('status').setDescription('Bot health: uptime, war polling, Clash API and alerts'),
   new SlashCommandBuilder()
     .setName('war')
-    .setDescription('Home clan war tools (needs CLAN_TAG)')
-    .addSubcommand((s) => s.setName('status').setDescription('Post current war status'))
+    .setDescription("This server's home clan war (regular war or CWL round)")
+    .addSubcommand((s) => s.setName('status').setDescription('Post the current war status: time left and who still has attacks'))
+    .addSubcommand((s) => s.setName('matchup').setDescription('Matchup: Town Halls, heroes and a suggested mirror plan'))
+    .addSubcommand((s) => s.setName('report').setDescription('War report: result, MVPs, best defenses and missed attacks'))
+    .addSubcommand((s) => s.setName('stats').setDescription('Post the last saved war snapshot'))
     .addSubcommand((s) =>
       s
         .setName('alerts')
-        .setDescription('Turn war alerts on or off')
+        .setDescription('Bot owner: turn the automatic war posts on or off')
         .addStringOption((o) =>
           o.setName('mode').setDescription('on or off').setRequired(true).addChoices({ name: 'on', value: 'on' }, { name: 'off', value: 'off' })
         )
-    )
-    .addSubcommand((s) => s.setName('stats').setDescription('Post the last saved war snapshot')),
+    ),
   new SlashCommandBuilder()
     .setName('lockdown')
-    .setDescription('Lock this channel (no sending messages for @everyone)')
+    .setDescription('Moderators: stop @everyone sending messages in this channel')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
     .setDMPermission(false),
   new SlashCommandBuilder()
     .setName('unlock')
-    .setDescription('Unlock this channel')
+    .setDescription('Moderators: let @everyone send messages here again')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
     .setDMPermission(false),
   new SlashCommandBuilder()
     .setName('cleanup')
-    .setDescription('Bot owner only: delete recent bot messages in this channel')
+    .setDescription("Bot owner: delete the bot's own recent messages in this channel")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
     .setDMPermission(false)
     .addIntegerOption((o) => o.setName('count').setDescription('How many (default 20)').setMinValue(1).setMaxValue(50))
     .addBooleanOption((o) => o.setName('confirm').setDescription('Really delete (cannot be undone). Without it you get a preview.')),
   new SlashCommandBuilder()
     .setName('panel')
-    .setDescription('Bot owner only: post a standing board in this channel (kept up to date by the bot)')
+    .setDescription('Bot owner: post a board here that the bot keeps up to date')
     .setDefaultMemberPermissions(0n)
     .setDMPermission(false)
     .addStringOption((o) => o.setName('kind').setDescription('Which board').setRequired(true)
       .addChoices({ name: 'welcome (link button)', value: 'welcome' }, { name: 'war room', value: 'warroom' }, { name: 'league', value: 'league' }, { name: 'clan capital', value: 'capital' })),
   new SlashCommandBuilder()
     .setName('whoami')
-    .setDescription('Show the bot identity and permissions in this server')
+    .setDescription("Moderators: the bot's identity, roles and permissions here")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false),
 ].map((c) => c.toJSON()).concat(companion.definitions);
+
+// /help: every command path in exactly one group (a test keeps this in step with the definitions).
+const HELP = [
+  ['Start here', ['help', 'link', 'unlink', 'me']],
+  ['War and CWL (your clan, any clan)', ['mywar', 'warroom', 'calls', 'call', 'uncall', 'cwl', 'league', 'remind']],
+  ['Clan and player', ['raids', 'donations', 'games', 'progress', 'player']],
+  ["This server's home clan", ['war status', 'war matchup', 'war report', 'war stats']],
+  ['Bot', ['ping', 'status']],
+  ['Moderators', ['lockdown', 'unlock', 'whoami']],
+  ['Bot owner', ['war alerts', 'panel', 'cleanup']],
+];
+
+function describe(path) {
+  const [name, sub] = path.split(' ');
+  const d = definitions.find((x) => x.name === name);
+  const text = (sub ? d?.options?.find((o) => o.name === sub)?.description : d?.description) || '';
+  return text.replace(/^(Moderators|Bot owner): /, ''); // the group already says who may use it
+}
+
+function helpEmbed() {
+  return brand({
+    title: 'Clash Commander: commands',
+    description: 'Link once with `/link`, then everything follows your account in whatever clan you are in. Replies only you can see, unless noted. Nothing the bot posts pings anyone.',
+    fields: HELP.map(([group, paths]) => ({ name: group, value: paths.map((p) => `\`/${p}\` ${describe(p)}`).join('\n').slice(0, 1024) })),
+  }, 'Help', { color: COLOR.gold, source: 'bot' });
+}
+
+const HOME_NEEDED = 'Home clan tools need `CLAN_TAG` in the bot settings. For your own clan use /warroom, /mywar or /calls.';
 
 // Discord already hides these from members without the permission; this is the server-side check.
 function requires(interaction, flag) {
@@ -135,7 +168,7 @@ async function handle(interaction, ctx) {
     switch (interaction.commandName) {
       case 'ping': {
         const s = Math.floor((Date.now() - startedAt) / 1000);
-        return await interaction.reply({ content: `🧙‍♂️ Online. Uptime ${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m.`, ...eph });
+        return await interaction.reply({ content: `⚔️ Clash Commander is online. Uptime ${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m.`, ...eph });
       }
 
       case 'status':
@@ -144,9 +177,29 @@ async function handle(interaction, ctx) {
           ...eph,
         });
 
+      case 'help':
+        return await interaction.reply({ embeds: [helpEmbed()], ...eph });
+
       case 'war': {
         await interaction.deferReply(eph);
         const sub = interaction.options.getSubcommand();
+        if (sub !== 'alerts' && sub !== 'stats' && !config.clanTag) return await interaction.editReply(HOME_NEEDED);
+
+        if (sub === 'matchup' || sub === 'report') {
+          let war;
+          try { war = await homeWar(ctx.coc, config.clanTag); } catch (e) {
+            if (e.status !== 404) return await interaction.editReply(`❌ ${friendlyError(e)}`);
+          }
+          const live = war && ['preparation', 'inWar', 'warEnded'].includes(war.state);
+          if (sub === 'matchup') {
+            if (!live) return await interaction.editReply('⚠️ No war or CWL round right now. The matchup is posted by itself when the next one starts.');
+            return await interaction.editReply({ embeds: [matchupEmbed(war, { heroes: ctx.tracker?.heroes?.(war) || null })] });
+          }
+          if (live && war.state !== 'preparation') return await interaction.editReply({ embeds: [reportEmbed(war)] });
+          const last = readJsonSafe(snapshotFile(config), null);
+          if (!last) return await interaction.editReply('⚠️ No war saved yet. The report appears here once a war has started.');
+          return await interaction.editReply({ embeds: [reportEmbed(last, { final: last.state === 'warEnded' })] });
+        }
 
         if (sub === 'alerts') {
           // A bot admin setting: the bot owner only, checked here on the server side.
@@ -160,10 +213,10 @@ async function handle(interaction, ctx) {
         }
 
         if (sub === 'stats') {
-          const file = snapshotFile(config);
-          if (!fs.existsSync(file)) return await interaction.editReply('⚠️ No snapshot saved yet. Run `/war status` once or wait a few minutes.');
+          const snap = readJsonSafe(snapshotFile(config), null);
+          if (!snap) return await interaction.editReply('⚠️ No snapshot saved yet. It is saved by itself once a war is on battle day.');
           const target = config.statsChannelId || interaction.channelId;
-          await ctx.sendTo(target, { embeds: [warStatsEmbed(JSON.parse(fs.readFileSync(file, 'utf8')))], allowedMentions: { parse: [] } });
+          await ctx.sendTo(target, { embeds: [warStatsEmbed(snap)], allowedMentions: { parse: [] } });
           return await interaction.editReply(`✅ Posted in <#${target}>.`);
         }
 
@@ -171,7 +224,7 @@ async function handle(interaction, ctx) {
         const target = config.statusChannelId || interaction.channelId;
         let war;
         try {
-          war = await ctx.coc.currentWar();
+          war = await homeWar(ctx.coc, config.clanTag);
           await ctx.sendTo(target, { embeds: [warStatusEmbed(war)], allowedMentions: { parse: [] } });
         } catch (e) {
           if (e.status === 404) return await interaction.editReply('⚠️ No active war right now.');
@@ -247,4 +300,4 @@ async function handle(interaction, ctx) {
   }
 }
 
-module.exports = { definitions, handle, snapshotFile, statusEmbed, allowed };
+module.exports = { definitions, handle, snapshotFile, statusEmbed, allowed, helpEmbed, HELP };

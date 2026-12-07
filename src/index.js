@@ -63,6 +63,7 @@ function main() {
   });
 
   client.on(Events.InteractionCreate, (interaction) => {
+    if (interaction.isAutocomplete()) return void app.autocomplete(interaction);
     if (interaction.isButton() || interaction.isModalSubmit()) return void app.handleComponent(interaction);
     if (!interaction.isChatInputCommand()) return;
     // handle() catches its own errors; this is the last guard so one bad interaction can never

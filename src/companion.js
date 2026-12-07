@@ -13,31 +13,33 @@ const { isOwner } = require('./owner');
 const { warRoomEmbed } = require('./war');
 const { leagueWars, leagueEmbed } = require('./league');
 
-const tagOpt = (required) => (o) => o.setName('tag').setDescription('Player tag, e.g. #2PP0JC8').setRequired(required).setMaxLength(16);
+// The tag option. `mine`: autocomplete offers the member's own linked accounts (any tag can still be typed).
+const tagOpt = (required, { mine = true, about = 'Player tag, e.g. #2PP0JC8' } = {}) => (o) => o.setName('tag').setDescription(about).setRequired(required).setMaxLength(16).setAutocomplete(mine);
+const yourTag = (o) => tagOpt(false, { about: 'Which of your linked accounts (default: your first one)' })(o);
 
 const definitions = [
-  new SlashCommandBuilder().setName('link').setDescription('Link your Clash account (works in any clan)')
-    .addStringOption(tagOpt(true))
-    .addStringOption((o) => o.setName('api_token').setDescription('Optional: in-game Settings > More Settings > API token, proves it is yours').setMaxLength(32)),
-  new SlashCommandBuilder().setName('unlink').setDescription('Unlink one of your accounts').addStringOption(tagOpt(true)),
-  new SlashCommandBuilder().setName('me').setDescription('Your linked accounts at a glance'),
-  new SlashCommandBuilder().setName('player').setDescription('Profile of any player').addStringOption(tagOpt(true)),
-  new SlashCommandBuilder().setName('mywar').setDescription('Your current war or CWL round: attacks left, stars, time').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('cwl').setDescription('Your Clan War League so far: stars per round, missed attacks').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('progress').setDescription('Upgrades finished since your last /progress').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('warroom').setDescription('War Room for your clan: score, attacks used, who is left, who missed').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('league').setDescription('Clan War League table, today\'s matchups and your clan\'s attackers').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('raids').setDescription('Clan Capital raid weekend: loot, top raiders, who still has attacks').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('games').setDescription('Clan Games points this event, for you and linked clanmates').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('donations').setDescription('Season donation leaderboard for your clan').addStringOption(tagOpt(false)),
+  new SlashCommandBuilder().setName('link').setDescription('Link your Clash account (works in any clan, up to 5 accounts)')
+    .addStringOption(tagOpt(true, { mine: false }))
+    .addStringOption((o) => o.setName('api_token').setDescription('Optional proof it is yours: in game Settings > More Settings > API token').setMaxLength(32)),
+  new SlashCommandBuilder().setName('unlink').setDescription('Unlink one of your accounts').addStringOption(tagOpt(true, { about: 'The linked account to remove' })),
+  new SlashCommandBuilder().setName('me').setDescription('Your linked accounts: Town Hall, trophies and clan'),
+  new SlashCommandBuilder().setName('player').setDescription('Profile of any player: Town Hall, heroes, war stars, donations').addStringOption(tagOpt(true)),
+  new SlashCommandBuilder().setName('mywar').setDescription('Your current war or CWL round: attacks left, stars, time left').addStringOption(yourTag),
+  new SlashCommandBuilder().setName('cwl').setDescription('Your Clan War League week: stars each round, missed attacks').addStringOption(yourTag),
+  new SlashCommandBuilder().setName('progress').setDescription('Upgrades you finished since your last /progress').addStringOption(yourTag),
+  new SlashCommandBuilder().setName('warroom').setDescription("Your clan's war: score, attacks used, who is left, who missed").addStringOption(yourTag),
+  new SlashCommandBuilder().setName('league').setDescription("Clan War League table, today's matchups and your clan's attackers").addStringOption(yourTag),
+  new SlashCommandBuilder().setName('raids').setDescription('Clan Capital raid weekend: loot, top raiders, who still has attacks').addStringOption(yourTag),
+  new SlashCommandBuilder().setName('games').setDescription('Clan Games points this event, for you and linked clanmates').addStringOption(yourTag),
+  new SlashCommandBuilder().setName('donations').setDescription('Season donations for your clan: given, received, ratio, your rank').addStringOption(yourTag),
   new SlashCommandBuilder().setName('call').setDescription('Claim an enemy base in your current war or CWL round')
     .addIntegerOption((o) => o.setName('base').setDescription('Enemy map position, e.g. 7').setRequired(true).setMinValue(1).setMaxValue(50))
-    .addStringOption(tagOpt(false)),
+    .addStringOption(yourTag),
   new SlashCommandBuilder().setName('uncall').setDescription('Free a base you called')
     .addIntegerOption((o) => o.setName('base').setDescription('Enemy map position').setRequired(true).setMinValue(1).setMaxValue(50))
-    .addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('calls').setDescription('The base-call board for your current war').addStringOption(tagOpt(false)),
-  new SlashCommandBuilder().setName('remind').setDescription('DM me before war or raid weekend ends if I still have attacks')
+    .addStringOption(yourTag),
+  new SlashCommandBuilder().setName('calls').setDescription('The base-call board for your current war (posted for the clan)').addStringOption(yourTag),
+  new SlashCommandBuilder().setName('remind').setDescription('DM me before war, CWL or raid weekend ends if I still have attacks')
     .addStringOption((o) => o.setName('mode').setDescription('on or off').setRequired(true).addChoices({ name: 'on', value: 'on' }, { name: 'off', value: 'off' })),
 ].map((c) => c.toJSON());
 
@@ -93,10 +95,12 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
           if (r.status !== 'ok') return await done('❌ That API token is not valid for this account (tokens are single-use; get a fresh one in game).');
           verified = true;
         }
-        links.link(uid, tag, { verified });
+        const { movedFrom } = links.link(uid, tag, { verified, name: p.name });
         links.swapSnapshot(uid, tag, snapshotOf(p, now()));
         try { games?.observe(p, now()); } catch { /* tracking is best effort */ }
-        return await done(`✅ Linked **${p.name}** (${tag})${verified ? ' ✔️ verified' : ''}. Try /mywar, /cwl, /raids, /games, /donations, /calls, /progress or /remind mode:on.`);
+        const moved = movedFrom.length ? ' It was linked to another member before; the token proved it is yours, so it moved to you.' : '';
+        const count = links.tags(uid).length;
+        return await done(`✅ Linked **${p.name}** (${tag})${verified ? ' ✔️ verified' : ''}.${moved}${count > 1 ? ` You have ${count} accounts linked; commands use your first one unless you pick one in the tag option.` : ''} Try /mywar, /warroom, /raids, /calls or /remind mode:on. All commands: /help.`);
       }
       case 'unlink': {
         const tag = displayTag(interaction.options.getString('tag', true));
@@ -106,6 +110,7 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
         const tags = links.tags(uid);
         if (!tags.length) return await done('Nothing linked yet: /link tag:#YOURTAG');
         const players = await Promise.all(tags.map((t) => coc.player(t).catch(() => null)));
+        players.forEach((p, i) => { if (p) links.setName?.(uid, tags[i], p.name); });
         const lines = players.map((p, i) => (p ? `**${p.name}** ${tags[i]}${links.account(uid, tags[i])?.verified ? ' ✔️' : ''}: TH${p.townHallLevel}, ${p.trophies} 🏆, ${p.clan ? p.clan.name : 'no clan'}` : `${tags[i]}: could not load`));
         return await done(lines.join('\n') + SRC);
       }
@@ -205,4 +210,22 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
   }
 }
 
-module.exports = { definitions, handleCompanion, pickAccount, apiError, normalizeTag };
+// Autocomplete for the tag option: the member's own linked accounts, by name and tag. No API calls,
+// never throws (Discord gives an autocomplete 3 seconds; an error just shows no suggestions).
+async function autocomplete(interaction, { links }) {
+  if (!NAMES.has(interaction.commandName)) return false;
+  try {
+    const typed = String(interaction.options.getFocused?.() ?? '').trim().toUpperCase().replace(/^#/, '');
+    const uid = interaction.user.id;
+    const choices = links.tags(uid)
+      .map((t) => { const name = links.account(uid, t)?.name; return { name: `${name ? `${name} ` : ''}${t}`.slice(0, 100), value: t }; })
+      .filter((c) => !typed || c.name.toUpperCase().includes(typed))
+      .slice(0, 25);
+    await interaction.respond(choices);
+  } catch {
+    await interaction.respond?.([]).catch?.(() => {});
+  }
+  return true;
+}
+
+module.exports = { definitions, handleCompanion, autocomplete, pickAccount, apiError, normalizeTag };

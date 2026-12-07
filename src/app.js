@@ -148,6 +148,8 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
     handleComponent: (interaction) => onboarding.handle(interaction).catch((e) => { log.error('Component failed:', e); return true; }),
     definitions: commands.definitions,
     handle: (interaction) => commands.handle(interaction, ctx),
+    // Tag suggestions while typing. Never throws.
+    autocomplete: (interaction) => require('./companion').autocomplete(interaction, ctx).catch(() => false),
     // Stop taking ticks and wait (bounded) for the one in flight. Every write is already atomic,
     // so there is nothing to flush.
     async stop(timeoutMs = 8000) {

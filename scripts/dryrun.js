@@ -63,7 +63,8 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
 
   // In the order a new member would meet them. [command path, options, expected text, who]
   const plan = [
-    ['ping', {}, /Online/],
+    ['help', {}, /Start here[\s\S]*\/link/],
+    ['ping', {}, /is online/],
     ['status', {}, /Clash Commander status/],
     ['link', { tag: TAG }, /Linked \*\*Bryen\*\*/],
     ['me', {}, /Bryen.*Iron Wolves/],
@@ -81,6 +82,8 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
     ['uncall', { base: 5 }, /Freed base/],
     ['remind', { mode: 'on' }, /I will DM you/],
     ['war status', {}, /Posted in/],
+    ['war matchup', {}, /Matchup: Iron Wolves vs Night Raiders/],
+    ['war report', {}, /War in progress: Iron Wolves vs Night Raiders[\s\S]*MVPs/],
     ['war stats', {}, /Posted in/],
     ['war alerts', { mode: 'on' }, /\*\*ON\*\*/, mod],
     ['lockdown', {}, /Channel locked/, mod],
