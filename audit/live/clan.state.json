@@ -1,0 +1,631 @@
+{
+ "guild": {
+  "id": "1179146733763186688",
+  "name": "#1 Clan"
+ },
+ "botUserId": "1578218954843754687",
+ "roles": [
+  {
+   "id": "1179146733763186688",
+   "name": "@everyone",
+   "description": null,
+   "permissions": "1829591710698496",
+   "position": 0,
+   "color": 0,
+   "colors": {
+    "primary_color": 0,
+    "secondary_color": null,
+    "tertiary_color": null
+   },
+   "hoist": false,
+   "managed": false,
+   "mentionable": false,
+   "icon": null,
+   "unicode_emoji": null,
+   "flags": 0
+  },
+  {
+   "id": "1179148268282839040",
+   "name": "Verified Members",
+   "description": null,
+   "permissions": "67109888",
+   "position": 5,
+   "color": 65292,
+   "colors": {
+    "primary_color": 65292,
+    "secondary_color": null,
+    "tertiary_color": null
+   },
+   "hoist": true,
+   "managed": false,
+   "mentionable": false,
+   "icon": null,
+   "unicode_emoji": null,
+   "flags": 0
+  },
+  {
+   "id": "1179171738253275248",
+   "name": "Discord Mods",
+   "description": null,
+   "permissions": "6755674368371843",
+   "position": 7,
+   "color": 26367,
+   "colors": {
+    "primary_color": 26367,
+    "secondary_color": null,
+    "tertiary_color": null
+   },
+   "hoist": true,
+   "managed": false,
+   "mentionable": true,
+   "icon": null,
+   "unicode_emoji": null,
+   "flags": 0
+  },
+  {
+   "id": "1179174557114966017",
+   "name": "Admin",
+   "description": null,
+   "permissions": "268435456",
+   "position": 8,
+   "color": 15466496,
+   "colors": {
+    "primary_color": 15466496,
+    "secondary_color": null,
+    "tertiary_color": null
+   },
+   "hoist": true,
+   "managed": false,
+   "mentionable": false,
+   "icon": null,
+   "unicode_emoji": null,
+   "flags": 0
+  },
+  {
+   "id": "1179200671380148335",
+   "name": "YAGPDB.xyz",
+   "description": null,
+   "permissions": "6756915563588087",
+   "position": 6,
+   "color": 7419530,
+   "colors": {
+    "primary_color": 7419530,
+    "secondary_color": null,
+    "tertiary_color": null
+   },
+   "hoist": false,
+   "managed": true,
+   "mentionable": false,
+   "icon": null,
+   "unicode_emoji": null,
+   "tags": {
+    "bot_id": "204255221017214977"
+   },
+   "flags": 0
+  },
+  {
+   "id": "1297788199074140161",
+   "name": "Server Booster",
+   "description": null,
+   "permissions": "1829591643586560",
+   "position": 4,
+   "color": 16023551,
+   "colors": {
+    "primary_color": 16023551,
+    "secondary_color": 11816191,
+    "tertiary_color": null
+   },
+   "hoist": false,
+   "managed": true,
+   "mentionable": false,
+   "icon": null,
+   "unicode_emoji": null,
+   "tags": {
+    "premium_subscriber": null
+   },
+   "flags": 0
+  },
+  {
+   "id": "1297834686613295128",
+   "name": "Sapphire",
+   "description": null,
+   "permissions": "6756500769336536",
+   "position": 3,
+   "color": 0,
+   "colors": {
+    "primary_color": 0,
+    "secondary_color": null,
+    "tertiary_color": null
+   },
+   "hoist": false,
+   "managed": true,
+   "mentionable": false,
+   "icon": null,
+   "unicode_emoji": null,
+   "tags": {
+    "bot_id": "678344927997853742"
+   },
+   "flags": 0
+  },
+  {
+   "id": "1465455897034887444",
+   "name": "War Oracle",
+   "description": null,
+   "permissions": "2147552256",
+   "position": 2,
+   "color": 0,
+   "colors": {
+    "primary_color": 0,
+    "secondary_color": null,
+    "tertiary_color": null
+   },
+   "hoist": false,
+   "managed": true,
+   "mentionable": false,
+   "icon": null,
+   "unicode_emoji": null,
+   "tags": {
+    "bot_id": "1465421621874397298"
+   },
+   "flags": 0
+  }
+ ],
+ "channels": [
+  {
+   "id": "1179146733763186689",
+   "type": 4,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "💬・General Chat",
+   "parent_id": null,
+   "position": 2,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "65536",
+     "deny": "0"
+    },
+    {
+     "id": "1179148268282839040",
+     "type": 0,
+     "allow": "71436047212353",
+     "deny": "0"
+    }
+   ]
+  },
+  {
+   "id": "1179146733763186690",
+   "type": 0,
+   "last_message_id": "1578276268535980053",
+   "flags": 0,
+   "last_pin_timestamp": "2025-03-09T22:54:15+00:00",
+   "guild_id": "1179146733763186688",
+   "name": "💬・general-chat",
+   "parent_id": "1179146733763186689",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 3,
+   "permission_overwrites": [
+    {
+     "id": "1179148268282839040",
+     "type": 0,
+     "allow": "71436047212353",
+     "deny": "0"
+    },
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "66560",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1179146733763186692",
+   "type": 4,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🔊・Voice Channels",
+   "parent_id": null,
+   "position": 4,
+   "permission_overwrites": [
+    {
+     "id": "1179148268282839040",
+     "type": 0,
+     "allow": "549792550465",
+     "deny": "0"
+    }
+   ]
+  },
+  {
+   "id": "1179146733763186693",
+   "type": 2,
+   "last_message_id": null,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "Lobby",
+   "parent_id": "1179146733763186692",
+   "rate_limit_per_user": 0,
+   "bitrate": 64000,
+   "user_limit": 0,
+   "rtc_region": null,
+   "position": 0,
+   "permission_overwrites": [
+    {
+     "id": "1179148268282839040",
+     "type": 0,
+     "allow": "549792550465",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false,
+   "application_id": null
+  },
+  {
+   "id": "1179146734203572315",
+   "type": 2,
+   "last_message_id": null,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "Gaming",
+   "parent_id": "1179146733763186692",
+   "rate_limit_per_user": 0,
+   "bitrate": 64000,
+   "user_limit": 5,
+   "rtc_region": null,
+   "position": 1,
+   "permission_overwrites": [
+    {
+     "id": "1179148268282839040",
+     "type": 0,
+     "allow": "549792550465",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false,
+   "application_id": null
+  },
+  {
+   "id": "1179160345722499212",
+   "type": 4,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "👋・Start Here",
+   "parent_id": null,
+   "position": 0,
+   "permission_overwrites": [
+    {
+     "id": "1179171738253275248",
+     "type": 0,
+     "allow": "0",
+     "deny": "7165511707589456"
+    },
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "66560",
+     "deny": "2048"
+    }
+   ]
+  },
+  {
+   "id": "1179160412013473863",
+   "type": 0,
+   "last_message_id": "1578276272231022663",
+   "flags": 0,
+   "last_pin_timestamp": "2023-11-29T00:07:13+00:00",
+   "guild_id": "1179146733763186688",
+   "name": "👋・welcome",
+   "parent_id": "1179160345722499212",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "default_auto_archive_duration": 10080,
+   "position": 0,
+   "permission_overwrites": [
+    {
+     "id": "1179171738253275248",
+     "type": 0,
+     "allow": "0",
+     "deny": "7165511707589456"
+    },
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "66560",
+     "deny": "2048"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1179161875347406900",
+   "type": 0,
+   "last_message_id": "1465538397643739382",
+   "flags": 0,
+   "last_pin_timestamp": "2023-11-28T20:56:51+00:00",
+   "guild_id": "1179146733763186688",
+   "name": "📜・rules",
+   "parent_id": "1179160345722499212",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 1,
+   "permission_overwrites": [
+    {
+     "id": "1179171738253275248",
+     "type": 0,
+     "allow": "0",
+     "deny": "7165511707589456"
+    },
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "66560",
+     "deny": "2048"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1297832611091316798",
+   "type": 0,
+   "last_message_id": "1297834320811266120",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🛠・mod-hub",
+   "parent_id": "1377711319603482644",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 11,
+   "permission_overwrites": [],
+   "nsfw": false
+  },
+  {
+   "id": "1377454989932236901",
+   "type": 0,
+   "last_message_id": "1505215324595814543",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "📢・announcements",
+   "parent_id": "1179146733763186689",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 5,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "65536",
+     "deny": "0"
+    },
+    {
+     "id": "1179148268282839040",
+     "type": 0,
+     "allow": "71436047212353",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1377711319603482644",
+   "type": 4,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🔴・Admin",
+   "parent_id": null,
+   "position": 5,
+   "permission_overwrites": []
+  },
+  {
+   "id": "1465419019711414453",
+   "type": 4,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "⚔️ War Control",
+   "parent_id": null,
+   "position": 3,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "70643622086656"
+    },
+    {
+     "id": "1465455897034887444",
+     "type": 0,
+     "allow": "84992",
+     "deny": "0"
+    }
+   ]
+  },
+  {
+   "id": "1465419460017131570",
+   "type": 0,
+   "last_message_id": "1535235578981908603",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "📊-war-status",
+   "parent_id": "1465419019711414453",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 6,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "70643622086656"
+    },
+    {
+     "id": "1465455897034887444",
+     "type": 0,
+     "allow": "84992",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1465419495458996297",
+   "type": 0,
+   "last_message_id": "1535234242135728209",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🚨-war-alerts",
+   "parent_id": "1465419019711414453",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 7,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "70643622086656"
+    },
+    {
+     "id": "1465455897034887444",
+     "type": 0,
+     "allow": "84992",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1465419528694534339",
+   "type": 0,
+   "last_message_id": "1535235580839858268",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🧮-war-stats",
+   "parent_id": "1465419019711414453",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 8,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "70643622086656"
+    },
+    {
+     "id": "1465455897034887444",
+     "type": 0,
+     "allow": "84992",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1465419692427575489",
+   "type": 0,
+   "last_message_id": "1465462923160977541",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🤖-bot-commands",
+   "parent_id": "1465419019711414453",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 9,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "70643622086656"
+    },
+    {
+     "id": "1465455897034887444",
+     "type": 0,
+     "allow": "84992",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1465522211052847186",
+   "type": 4,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🏗️ Base Layouts",
+   "parent_id": null,
+   "position": 1,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "274877908992"
+    }
+   ]
+  },
+  {
+   "id": "1465522293714325717",
+   "type": 0,
+   "last_message_id": "1465626049277591728",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "base-layouts",
+   "parent_id": "1465522211052847186",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 2,
+   "permission_overwrites": [
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "0",
+     "deny": "274877908992"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1534025890889990205",
+   "type": 0,
+   "last_message_id": "1537471702236143790",
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "🤝・trading",
+   "parent_id": "1179146733763186689",
+   "rate_limit_per_user": 0,
+   "topic": null,
+   "position": 4,
+   "permission_overwrites": [
+    {
+     "id": "1179148268282839040",
+     "type": 0,
+     "allow": "71436047212353",
+     "deny": "0"
+    },
+    {
+     "id": "1179146733763186688",
+     "type": 0,
+     "allow": "65536",
+     "deny": "0"
+    }
+   ],
+   "nsfw": false
+  },
+  {
+   "id": "1573027042289651775",
+   "type": 20,
+   "flags": 0,
+   "guild_id": "1179146733763186688",
+   "name": "server-hub",
+   "parent_id": null,
+   "position": 0,
+   "permission_overwrites": []
+  }
+ ],
+ "members": {
+  "1578218954843754687": []
+ }
+}

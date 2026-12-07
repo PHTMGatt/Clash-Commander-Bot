@@ -131,7 +131,7 @@ test('poller: an alert already posted before a restart is not posted again', asy
   const os = require('node:os');
   const path = require('node:path');
   const { loadFired, saveFired } = require('../src/fired');
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'war-oracle-')), 'alerts_sent.json');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-rel-')), 'alerts_sent.json');
   const war = warEndingIn(100);
   const run = async () => {
     const sent = [];
@@ -151,4 +151,43 @@ test('poller: an alert already posted before a restart is not posted again', asy
   assert.equal((await run()).length, 1); // first start: one alert
   assert.deepEqual(await run(), []); // "restart": same war, nothing new
   assert.equal(loadFired(path.join(path.dirname(file), 'missing.json')).size, 0);
+});
+
+// /status (ported from Clash Commander): shows poll health and never leaks secrets.
+const { statusEmbed, definitions } = require('../src/commands');
+
+test('status: /status is registered once', () => {
+  assert.equal(definitions.filter((d) => d.name === 'status').length, 1);
+});
+
+test('status: reports uptime, last good poll and alerts without secrets', () => {
+  const config = { cocToken: 'SECRET-COC', clanTag: '%23ABC', alertsChannelId: 'a', pollSeconds: 180 };
+  const e = statusEmbed({ config, state: { alertsEnabled: true, lastPoll: { at: 1000, ok: true, warState: 'inWar' } }, now: 1000 + 125e3, started: 0, nodeVersion: 'v26' });
+  const f = Object.fromEntries(e.fields.map((x) => [x.name, x.value]));
+  assert.equal(f.Uptime, '0d 0h 2m');
+  assert.equal(f['War polling'], 'OK 2m ago (inWar)');
+  assert.equal(f.Alerts, 'On');
+  assert.doesNotMatch(JSON.stringify(e), /SECRET|ABC/);
+});
+
+test('status: a failed poll shows red with the HTTP status only', () => {
+  const e = statusEmbed({ config: { cocToken: 'x', clanTag: '%23A', pollSeconds: 30 }, state: { alertsEnabled: false, lastPoll: { at: 0, ok: false, error: 'HTTP 403' } }, now: 30e3, started: 0 });
+  const f = Object.fromEntries(e.fields.map((x) => [x.name, x.value]));
+  assert.equal(f['War polling'], 'Failed 30s ago: HTTP 403');
+  assert.equal(f.Alerts, 'Off (no alerts channel set)');
+  assert.equal(e.color, 0xd64545);
+});
+
+test('status: war features off when not configured', () => {
+  const e = statusEmbed({ config: { pollSeconds: 180 }, state: { alertsEnabled: true } });
+  assert.match(e.fields.find((x) => x.name === 'War polling').value, /^Off/);
+});
+
+test('poller: records the last poll for /status (404 = no war, not a failure)', async () => {
+  const state = { alertsEnabled: true };
+  const base = { config: { cocToken: 's', clanTag: '%23A', alertMinutes: [30] }, state, sendTo: async () => {}, saveSnapshot: () => {}, log: { warn() {} } };
+  await createWarPoller({ ...base, coc: { currentWar: async () => { const e = new Error('nf'); e.status = 404; throw e; } } })();
+  assert.deepEqual([state.lastPoll.ok, state.lastPoll.warState], [true, 'notInWar']);
+  await createWarPoller({ ...base, coc: { currentWar: async () => { const e = new Error('bad key abc'); e.status = 403; throw e; } } })();
+  assert.deepEqual([state.lastPoll.ok, state.lastPoll.error], [false, 'HTTP 403']);
 });

@@ -1,0 +1,3 @@
+{ "state": "warEnded", "teamSize": 15, "startTime": "{{-2880m}}", "endTime": "{{-1440m}}",
+  "clan": { "tag": "#QQ8RJ2C", "name": "Dale Guard", "stars": 30, "destructionPercentage": 80.0, "members": [] },
+  "opponent": { "tag": "#QQ8RJ2G", "name": "Mirkwood", "stars": 28, "destructionPercentage": 77.0, "members": [] } }

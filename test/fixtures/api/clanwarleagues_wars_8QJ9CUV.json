@@ -1,0 +1,4 @@
+{ "state": "warEnded", "teamSize": 15, "startTime": "{{-2880m}}", "endTime": "{{-1440m}}",
+  "clan": { "tag": "#9VUCJ02", "name": "Night Raiders", "stars": 31, "destructionPercentage": 82.5, "members": [] },
+  "opponent": { "tag": "#2Q82LRL", "name": "Iron Wolves", "stars": 35, "destructionPercentage": 90.1,
+    "members": [ { "tag": "#2PP0JC8", "name": "Bryen", "townhallLevel": 16, "mapPosition": 2, "attacks": [ { "attackerTag": "#2PP0JC8", "defenderTag": "#G0CUV2Y", "stars": 3, "destructionPercentage": 100, "order": 7 } ] } ] } }

@@ -1,0 +1,5 @@
+{
+  "state": "inWar", "season": "2026-12",
+  "clans": [ { "tag": "#2Q82LRL", "name": "Iron Wolves" }, { "tag": "#9VUCJ02", "name": "Night Raiders" }, { "tag": "#QQ8RJ2C", "name": "Dale Guard" }, { "tag": "#QQ8RJ2G", "name": "Mirkwood" } ],
+  "rounds": [ { "warTags": ["#8QJ2CUV", "#8QJ9CUV"] }, { "warTags": ["#0", "#0"] } ]
+}

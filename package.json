@@ -1,11 +1,17 @@
 {
-  "name": "war-oracle",
-  "version": "2.0.0",
-  "description": "Clash of Clans war intelligence and channel safety Discord bot",
+  "name": "clash-commander",
+  "version": "3.2.0",
+  "description": "Clash of Clans competitive player companion for Discord: linked accounts, war and CWL tracking, attack and raid reminders, Clan Games, donations, base calls, upgrade progress, plus home-clan alerts and channel tools",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "health": "node src/health.js",
+    "smoke": "node scripts/smoke.js",
+    "dryrun": "node scripts/dryrun.js",
+    "preview": "node scripts/preview.js",
+    "live-check": "node src/livecheck.js",
+    "preflight": "node src/preflight.js"
   },
   "license": "ISC",
   "type": "commonjs",
