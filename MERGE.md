@@ -78,7 +78,7 @@ Goal: ready for its first live run the moment the token is in `.env`. All local 
 
 **Original Clash Commander ideas (old README, never implemented):** `/audit` exists as the offline server audit CLI (`server/`); `/whois`, `/note`, `/notes`, `/inactive`, `/ping mods|leaders` were not built: mod/leader pings go against the no-pings decision, leadership notes would store opinions about members (Bryen's call), and the API has no "last seen" for an honest inactivity report.
 
-**Tests:** 104 -> 128 (`npm test`), smoke 39/39, dry run 34 -> 40. Offline only; nothing ran against Discord, the Clash API or a Pi.
+**Tests:** 104 -> 129 (`npm test`), smoke 39/39, dry run 34 -> 40. Offline only; nothing ran against Discord, the Clash API or a Pi.
 
 ## Open
 

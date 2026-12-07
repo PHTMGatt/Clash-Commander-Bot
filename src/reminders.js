@@ -111,6 +111,7 @@ async function liveWar(coc, clanTag, { includePrep = false } = {}) {
   }
   try {
     const group = await coc.leagueGroup(clanTag);
+    if (group?.state === 'ended') return null; // league week over: no live round, skip the war fetches
     const wars = await clanCwlWars({ coc, group, clanTag, latestFirst: true });
     const live = wars.find((w) => w.state === 'inWar') || (includePrep ? wars.find((w) => w.state === 'preparation') : null);
     return live ? { ...live, isCwl: true } : null;

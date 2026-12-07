@@ -4,7 +4,7 @@ Exact steps for a Raspberry Pi 3, 4, 5 or Zero 2 W running **64-bit Raspberry Pi
 Every command is run on the Pi. Time: about 15 minutes.
 
 > Status 2026-12-07: these steps are written from the code and the unit file. They have **not been run on a
-> real Pi yet**. `npm test` (128), `npm run smoke` (39) and `npm run dryrun` (40) pass on the PC, offline.
+> real Pi yet**. `npm test` (129), `npm run smoke` (39) and `npm run dryrun` (40) pass on the PC, offline.
 
 ## What you need first
 

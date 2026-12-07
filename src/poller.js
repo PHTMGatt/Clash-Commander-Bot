@@ -22,6 +22,9 @@ async function homeWar(coc, clanTag) {
   try {
     const tag = displayTag(clanTag);
     const group = await coc.leagueGroup(tag);
+    // A finished league week stays listed for days: nothing live in it, so skip walking 7 rounds of
+    // wars every poll (the tracker fetches the last round by its war tag for the report).
+    if (group?.state === 'ended') return war;
     const wars = await clanCwlWars({ coc, group, clanTag: tag, latestFirst: true });
     const live = wars.find((w) => w.state === 'inWar') || wars.find((w) => w.state === 'preparation') || null;
     return live ? { ...live, isCwl: true } : war;

@@ -361,3 +361,16 @@ test('runtime: the gateway watchdog restarts only after a long continuous outage
   const throwing = createWatchdog({ isUp: () => { throw new Error('x'); }, onStuck: () => stuck.push('t'), limitMs: 0, now: () => clock });
   assert.equal(throwing.check(), true);
 });
+
+test('poller and reminders: a finished league week is not walked round by round every poll', async () => {
+  const { liveWar } = require('../src/reminders');
+  let wars = 0;
+  const coc = {
+    currentWar: async () => ({ state: 'notInWar' }), clanWar: async () => ({ state: 'notInWar' }),
+    leagueGroup: async () => ({ state: 'ended', rounds: [{ warTags: ['#8QJ9CUV'] }] }),
+    cwlWar: async () => { wars += 1; return { state: 'warEnded', clan: { tag: '#2Q82LRL' }, opponent: {} }; },
+  };
+  assert.equal((await homeWar(coc, '%232Q82LRL')).state, 'notInWar');
+  assert.equal(await liveWar(coc, '#2Q82LRL'), null);
+  assert.equal(wars, 0);
+});
