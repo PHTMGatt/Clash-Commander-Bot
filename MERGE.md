@@ -44,6 +44,16 @@ Goal: ready for its first live run the moment the token is in `.env`. All local 
 - **Tests:** 92/92, smoke 39/39, dry run 34/34. Still no live run: no token has been set.
 - **What is left of the old names:** the GitHub repo name and CI badge (`War-Oracle-Bot`, until the rename), `.gitleaks.toml`'s title, and the `WarOracle.png` image file (unused by the code; left in place).
 
+## Finishing pass (2026-12-07)
+
+- **Feature audit:** every command path (26) is registered, handled, calls the official API through `src/coc.js` and answers with a card or a sourced line; the dry run exercises all of them against fixtures. Each feature has its own fixture tests (linking, war alerts, CWL, raids, donations, base calls, reminders, Clan Games, boards, /status, channel tools).
+- **Bugs fixed:** CWL rounds come without `attacksPerMember`, so `/warroom` and the War Room board listed nobody as still to attack (now one attack each); a stray `%` in a tag gave an internal error instead of "not a valid tag".
+- **Cards:** one palette, `Clash Commander · <section> · Data: ...` footer and a timestamp on every card (including `/whoami`, which was unbranded).
+- **No pings:** the Discord client defaults to `allowedMentions: { parse: [] }` for every message, reply and edit; channel posts also set it themselves.
+- **24/7:** `src/runtime.js` (client options, poll loop that cannot start twice on a gateway re-identify, bounded graceful shutdown); gateway reconnect/resume logged; reminder DMs refused for good (closed DMs) are not retried every poll; a lasting API refusal (403 key/IP) is logged once, not every 3 minutes.
+- **Tests:** 104/104, smoke 39/39, dry run 34/34.
+- **Pi switch:** raspbi-pilot branch `gw/clash-commander-switch-1207`: unit renamed `clash-commander`, and `scripts/switch-to-clash-commander.sh` (dry run by default, copies War Oracle's `.env` and `data/*.json`, preflight + live check before the switch, automatic fallback to War Oracle, `rollback` mode).
+
 ## Open
 
 - **Black Death Discord study:** needs Bryen's logged-in Discord. Skipped; to do when he can.

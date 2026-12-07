@@ -180,3 +180,11 @@ cd /opt/bots/Clash-Commander-Bot && sudo -u bots npm run health
 ## Before retiring War Oracle
 
 Run only **one** copy per bot token. Clash Commander and the old War Oracle service share one token now (same app, renamed 2026-12-07), so stop the old War Oracle service before starting Clash Commander, and start it again to go back. Nothing is deleted by these steps.
+
+**On a Pi that already runs War Oracle** (installed by raspbi-pilot), skip steps 3 to 8 and use the switch script from raspbi-pilot (branch `gw/clash-commander-switch-1207`). It copies War Oracle's `.env` and `data/*.json`, runs preflight and the live check, and only then starts `clash-commander` and retires `war-oracle`; if anything fails it puts War Oracle back. Dry run first:
+
+```bash
+sudo bash scripts/switch-to-clash-commander.sh                  # shows every step, changes nothing
+sudo LIVE_TAG="#YOURTAG" bash scripts/switch-to-clash-commander.sh --apply
+sudo bash scripts/switch-to-clash-commander.sh rollback --apply # back to War Oracle
+```
