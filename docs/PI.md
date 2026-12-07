@@ -179,4 +179,4 @@ cd /opt/bots/Clash-Commander-Bot && sudo -u bots npm run health
 
 ## Before retiring War Oracle
 
-Run only **one** copy per bot token. Stop the old War Oracle service only after Clash Commander has been checked live and Bryen says so. Nothing is deleted by these steps.
+Run only **one** copy per bot token. Clash Commander and the old War Oracle service share one token now (same app, renamed 2026-12-07), so stop the old War Oracle service before starting Clash Commander, and start it again to go back. Nothing is deleted by these steps.

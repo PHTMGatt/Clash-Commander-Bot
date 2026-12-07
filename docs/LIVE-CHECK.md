@@ -49,13 +49,13 @@ npm run dryrun
 
 | Setting | Needed? | Where it comes from |
 | --- | --- | --- |
-| `DISCORD_TOKEN` | **Yes** | Developer Portal > **Clash Commander** app > Bot > Reset Token. It must be the Clash Commander app's token, not War Oracle's |
+| `DISCORD_TOKEN` | **Yes** | The token War Oracle already uses. Since 2026-12-07 that app (1465421621874397298) **is** Clash Commander (renamed, new icon), so no new token and no Reset Token |
 | `COC_TOKEN` | **Yes** for every Clash feature | https://developer.clashofclans.com > My Account > Create New Key, with **this machine's public IP** as the allowed IP |
 | `GUILD_ID` | Recommended for the test | Your test server's id (Discord > right-click the server > Copy Server ID). Commands then appear instantly instead of after up to an hour |
 | `OWNER_IDS` | Optional | Your Discord user id. Empty = the owner of the Discord app is used |
 | `CLAN_TAG`, `WAR_ALERTS_CHANNEL_ID` | Optional | Only for home-clan channel alerts. The same values War Oracle used work unchanged |
 
-A War Oracle `.env` works as it is: the setting names did not change. Only `DISCORD_TOKEN` has to become the Clash Commander token.
+A War Oracle `.env` works as it is: the setting names did not change, and its `DISCORD_TOKEN` already belongs to the Clash Commander app.
 
 ### Steps
 
