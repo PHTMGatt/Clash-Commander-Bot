@@ -37,6 +37,13 @@ function load(env = process.env) {
     statusChannelId: env.WAR_STATUS_CHANNEL_ID || '',
     alertsChannelId: env.WAR_ALERTS_CHANNEL_ID || '',
     statsChannelId: env.WAR_STATS_CHANNEL_ID || '',
+    // War intelligence posts (all optional, never ping anyone):
+    //   live attack feed: only when WAR_FEED_CHANNEL_ID is set;
+    //   matchup at war start, end-of-war report and the raid weekend summary: WAR_REPORT_CHANNEL_ID,
+    //   else the stats channel, else the alerts channel. WAR_REPORTS=off turns those three off.
+    feedChannelId: env.WAR_FEED_CHANNEL_ID || '',
+    reportChannelId: env.WAR_REPORT_CHANNEL_ID || env.WAR_STATS_CHANNEL_ID || env.WAR_ALERTS_CHANNEL_ID || '',
+    warReports: !/^(off|false|0|no)$/i.test(String(env.WAR_REPORTS ?? '').trim()),
     pollSeconds,
     alertMinutes: parseMinutes(env.ALERT_MINUTES),
     // Bot owner(s) for sensitive commands; empty = the Discord application's owner.
