@@ -7,7 +7,7 @@ const { createApp } = require('./app');
 const { appOwnerIds } = require('./owner');
 const { installLogRedaction } = require('./redact');
 const { acquireLock } = require('./lock');
-const { clientOptions, createPollLoop, createShutdown } = require('./runtime');
+const { clientOptions, createPollLoop, createShutdown, createWatchdog } = require('./runtime');
 
 function main() {
   let config;
@@ -40,9 +40,15 @@ function main() {
     sendTo: async (channelId, payload) => (await client.channels.fetch(channelId)).send(payload),
     editMessage: async (channelId, messageId, payload) => (await client.channels.fetch(channelId)).messages.edit(messageId, payload),
     sendDM: async (userId, content) => (await client.users.fetch(userId)).send({ content, allowedMentions: { parse: [] } }),
+    gateway: () => client.isReady(), // recorded in the heartbeat for `npm run health`
   });
 
   const loop = createPollLoop({ tick: () => app.tick(), everyMs: config.pollSeconds * 1000 });
+  // Discord down for 15 minutes straight: exit 1 so systemd/Docker restart a clean process.
+  const watchdog = createWatchdog({
+    isUp: () => client.isReady(),
+    onStuck: (ms) => { console.error(`Discord connection down for ${Math.round(ms / 60000)} minutes; restarting.`); shutdown('gateway watchdog', 1); },
+  });
   client.once(Events.ClientReady, async () => {
     console.log(`Clash Commander online as ${client.user.tag}`);
     try {
@@ -60,6 +66,7 @@ function main() {
       }
     }
     loop.start(); // idempotent: never a second timer
+    watchdog.start(); // idempotent too
   });
 
   client.on(Events.InteractionCreate, (interaction) => {
@@ -76,7 +83,7 @@ function main() {
   client.on(Events.ShardResume, () => console.log('Discord gateway resumed.'));
 
   // Graceful shutdown: systemd sends SIGTERM on stop/restart/reboot; Ctrl+C sends SIGINT.
-  const shutdown = createShutdown({ stopLoop: () => loop.stop(), app, client });
+  const shutdown = createShutdown({ stopLoop: () => { loop.stop(); watchdog.stop(); }, app, client });
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
   // A stray rejection is logged, not fatal. A real exception leaves the process in an unknown

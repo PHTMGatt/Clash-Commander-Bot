@@ -342,3 +342,22 @@ test('coc: the response cache stays bounded', async () => {
   for (let i = 0; i < 450; i += 1) { await c.player(`#2PP${'0289PYLQGRJCUV'[i % 14]}${'0289PYLQGRJCUV'[Math.floor(i / 14) % 14]}${'0289PYLQGRJCUV'[Math.floor(i / 196) % 14]}`); clock += 1000; }
   assert.ok(c.cacheSize() <= 200, `cache size ${c.cacheSize()}`);
 });
+
+test('runtime: the gateway watchdog restarts only after a long continuous outage, once', () => {
+  const { createWatchdog } = require('../src/runtime');
+  let clock = T0;
+  let up = true;
+  const stuck = [];
+  const w = createWatchdog({ isUp: () => up, onStuck: (ms) => stuck.push(ms), limitMs: 15 * 60e3, now: () => clock });
+  up = false; w.check();
+  clock += 10 * 60e3; w.check();
+  up = true; w.check(); // a short drop resets the clock
+  up = false; clock += 60e3; w.check();
+  clock += 14 * 60e3; w.check();
+  assert.equal(stuck.length, 0);
+  clock += 60e3; assert.equal(w.check(), true);
+  clock += 60e3; w.check();
+  assert.deepEqual(stuck, [15 * 60e3], 'fires once');
+  const throwing = createWatchdog({ isUp: () => { throw new Error('x'); }, onStuck: () => stuck.push('t'), limitMs: 0, now: () => clock });
+  assert.equal(throwing.check(), true);
+});
