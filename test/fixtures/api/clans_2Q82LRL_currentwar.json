@@ -1,0 +1,24 @@
+{
+  "state": "inWar", "teamSize": 5, "attacksPerMember": 2,
+  "preparationStartTime": "{{-2780m}}", "startTime": "{{-1340m}}", "endTime": "{{+100m}}",
+  "clan": {
+    "tag": "#2Q82LRL", "name": "Iron Wolves", "clanLevel": 21, "attacks": 6, "stars": 11, "destructionPercentage": 78.4,
+    "members": [
+      { "tag": "#8YQ2LRG", "name": "Thorin", "townhallLevel": 17, "mapPosition": 1, "attacks": [ { "attackerTag": "#8YQ2LRG", "defenderTag": "#G0CUV28", "stars": 3, "destructionPercentage": 100, "order": 1 }, { "attackerTag": "#8YQ2LRG", "defenderTag": "#G0CUV29", "stars": 2, "destructionPercentage": 81, "order": 4 } ] },
+      { "tag": "#2PP0JC8", "name": "Bryen", "townhallLevel": 16, "mapPosition": 2, "attacks": [ { "attackerTag": "#2PP0JC8", "defenderTag": "#G0CUV2Y", "stars": 3, "destructionPercentage": 100, "order": 2 } ] },
+      { "tag": "#PYL9Q02", "name": "Gimli", "townhallLevel": 16, "mapPosition": 3, "attacks": [ { "attackerTag": "#PYL9Q02", "defenderTag": "#G0CUV2P", "stars": 2, "destructionPercentage": 74, "order": 3 }, { "attackerTag": "#PYL9Q02", "defenderTag": "#G0CUV2P", "stars": 1, "destructionPercentage": 55, "order": 6 } ] },
+      { "tag": "#9RJC0UV", "name": "Eowyn", "townhallLevel": 15, "mapPosition": 4, "attacks": [ { "attackerTag": "#9RJC0UV", "defenderTag": "#G0CUV2L", "stars": 0, "destructionPercentage": 42, "order": 5 } ] },
+      { "tag": "#LQG28PY", "name": "Pippin", "townhallLevel": 13, "mapPosition": 5 }
+    ]
+  },
+  "opponent": {
+    "tag": "#9VUCJ02", "name": "Night Raiders", "clanLevel": 18, "attacks": 5, "stars": 9, "destructionPercentage": 70.1,
+    "members": [
+      { "tag": "#G0CUV28", "name": "Azog", "townhallLevel": 17, "mapPosition": 1, "bestOpponentAttack": { "attackerTag": "#8YQ2LRG", "stars": 3, "destructionPercentage": 100 } },
+      { "tag": "#G0CUV29", "name": "Bolg", "townhallLevel": 16, "mapPosition": 2, "bestOpponentAttack": { "attackerTag": "#8YQ2LRG", "stars": 2, "destructionPercentage": 81 } },
+      { "tag": "#G0CUV2Y", "name": "Grima", "townhallLevel": 16, "mapPosition": 3, "bestOpponentAttack": { "attackerTag": "#2PP0JC8", "stars": 3, "destructionPercentage": 100 } },
+      { "tag": "#G0CUV2P", "name": "Lurtz", "townhallLevel": 15, "mapPosition": 4, "bestOpponentAttack": { "attackerTag": "#PYL9Q02", "stars": 2, "destructionPercentage": 74 } },
+      { "tag": "#G0CUV2L", "name": "Shagrat", "townhallLevel": 14, "mapPosition": 5 }
+    ]
+  }
+}
