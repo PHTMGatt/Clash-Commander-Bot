@@ -12,8 +12,9 @@ async function clanCwlWars({ coc, group, clanTag, maxRounds = 7, latestFirst = f
   for (const round of rounds) {
     for (const warTag of realTags(round)) {
       const war = await coc.cwlWar(warTag);
-      if (war.clan?.tag === clanTag) { out.push(war); break; }
-      if (war.opponent?.tag === clanTag) { out.push({ ...war, clan: war.opponent, opponent: war.clan }); break; }
+      // warTag is kept so a round can be fetched again after it leaves the "current" view.
+      if (war.clan?.tag === clanTag) { out.push({ ...war, warTag }); break; }
+      if (war.opponent?.tag === clanTag) { out.push({ ...war, warTag, clan: war.opponent, opponent: war.clan }); break; }
     }
     if (latestFirst && out.length && out[out.length - 1].state === 'inWar') break; // the live round is enough
   }

@@ -55,9 +55,18 @@ function raidSummary({ season, clanName, playerTag, clanMembers = [], now = Date
     if (lines.length) e.addFields({ name: `Still have attacks (${lines.length})`, value: (lines.slice(0, 20).join('\n') + (lines.length > 20 ? `\n…and ${lines.length - 20} more` : '')).slice(0, 1024) });
     else e.addFields({ name: 'Still have attacks', value: '✅ Everyone listed has used all attacks.' });
   }
+  // Weekend over: who left attacks on the table, and who in the clan never raided.
+  if (!live) {
+    const unused = withLeft.map((m) => `• ${m.name}: ${(m.attackLimit ?? BASE_ATTACKS) + (m.bonusAttackLimit ?? 0) - (m.attacks ?? 0)} unused`);
+    if (unused.length) e.addFields({ name: `Attacks left unused (${unused.length})`, value: (unused.slice(0, 20).join('\n') + (unused.length > 20 ? `\n…and ${unused.length - 20} more` : '')).slice(0, 1024) });
+    if (clanMembers.length) {
+      const names = notYet.map((m) => m.name);
+      e.addFields({ name: `Did not raid (${names.length})`, value: names.length ? (names.slice(0, 30).join(', ') + (names.length > 30 ? ` …and ${names.length - 30} more` : '')).slice(0, 1024) : '✅ Every current member raided.' });
+    }
+  }
   // Participation: who took part out of the clan, when the member list is known.
   if (clanMembers.length) e.addFields({ name: 'Participation', value: `${raiders.filter((m) => clanMembers.some((c) => c.tag === m.tag)).length} of ${clanMembers.length} members have raided`, inline: true });
-  return brand(e, 'Clan Capital', { color: COLOR.capital });
+  return brand(e, 'Clan Capital', { color: COLOR.capital, note: !live && clanMembers.length ? 'member list as of today' : '' });
 }
 
 module.exports = { raidLine, raidSummary, minutesLeft, BASE_ATTACKS };

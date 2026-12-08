@@ -58,7 +58,8 @@ function createOnboarding({ coc, links, config, now = () => Date.now(), log = co
     const uid = interaction.user.id;
     const t = displayTag(tag);
     const other = links.ownerOf(t);
-    if (other && other !== uid) throw Object.assign(new Error(`${t} is already linked to another member here. If it is yours, ask a leader.`), { status: 400 });
+    // Someone else holds this tag: only the in-game API token (proof of ownership today) can move it.
+    if (other && other !== uid && !apiToken) throw Object.assign(new Error(`${t} is already linked to another member here. If it is yours, press **Link my account** again and add your in-game API token to prove it.`), { status: 400 });
     const p = await coc.player(t);
     let verified = Boolean(links.account(uid, t)?.verified);
     if (apiToken) {
@@ -66,7 +67,7 @@ function createOnboarding({ coc, links, config, now = () => Date.now(), log = co
       if (r.status !== 'ok') throw Object.assign(new Error('That API token is not valid for this account. Tokens are single-use: get a fresh one in game and try again.'), { status: 400 });
       verified = true;
     }
-    links.link(uid, t, { verified });
+    links.link(uid, t, { verified, name: p.name });
     if (!links.account(uid, t).snapshot) links.swapSnapshot(uid, t, snapshotOf(p, now()));
     if (callName !== null) links.setCallName(uid, callName);
     const { want, inHome } = wantedRoles(p, { clanTag: config.clanTag, verified });

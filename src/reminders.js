@@ -14,6 +14,10 @@ const raidKey = (tag, season, t) => `raid:${tag}:${season.startTime || 'x'}:${t}
 const PERMANENT_DM = new Set([50007, 10013]);
 const permanentDm = (e) => PERMANENT_DM.has(e?.code) || PERMANENT_DM.has(e?.rawError?.code);
 
+// The end time as Discord timestamps: each member sees it in their own time zone (e.g. "at 9:30 PM,
+// in 2 hours"); the "ends in Xh Ym" before it stays right even in a client that shows raw text.
+const whenText = (ms) => { const s = Math.floor(ms / 1000); return ` (<t:${s}:t>, <t:${s}:R>)`; };
+
 // Raid weekends run Friday 07:00 UTC to Monday 07:00 UTC; skip the API calls on the other days.
 function raidWeekendPossible(now = Date.now()) {
   const d = new Date(now);
@@ -49,7 +53,7 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
             due.forEach((t) => fired.add(keyOf(p.tag, war, t)));
             const h = Math.floor(me.minutesLeft / 60), m = me.minutesLeft % 60;
             try {
-              await sendDM(user.id, `⚔️ **${p.name}**: ${me.left} attack${me.left === 1 ? '' : 's'} left in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name ?? '?'}**, ends in ${h}h ${m}m.`);
+              await sendDM(user.id, `⚔️ **${p.name}**: ${me.left} attack${me.left === 1 ? '' : 's'} left in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name ?? '?'}**, ends in ${h}h ${m}m${whenText(now() + me.minutesLeft * 60e3)}.`);
               sent += 1;
             } catch (e) {
               if (permanentDm(e)) { log.warn(`Reminder not delivered: user ${user.id} does not accept DMs from the bot.`); dirty = true; continue; }
@@ -80,7 +84,7 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
         if (!due.length) return 0;
         due.forEach((t) => fired.add(raidKey(p.tag, season, t)));
         try {
-          await sendDM(user.id, `🏰 **${p.name}**: ${me.left} raid attack${me.left === 1 ? '' : 's'} left in **${p.clan.name}**'s raid weekend, ends in ${Math.floor(mins / 60)}h ${mins % 60}m.`);
+          await sendDM(user.id, `🏰 **${p.name}**: ${me.left} raid attack${me.left === 1 ? '' : 's'} left in **${p.clan.name}**'s raid weekend, ends in ${Math.floor(mins / 60)}h ${mins % 60}m${whenText(now() + mins * 60e3)}.`);
           return 1;
         } catch (e) {
           if (permanentDm(e)) { log.warn(`Raid reminder not delivered: user ${user.id} does not accept DMs from the bot.`); dirty = true; return 0; }
@@ -107,6 +111,7 @@ async function liveWar(coc, clanTag, { includePrep = false } = {}) {
   }
   try {
     const group = await coc.leagueGroup(clanTag);
+    if (group?.state === 'ended') return null; // league week over: no live round, skip the war fetches
     const wars = await clanCwlWars({ coc, group, clanTag, latestFirst: true });
     const live = wars.find((w) => w.state === 'inWar') || (includePrep ? wars.find((w) => w.state === 'preparation') : null);
     return live ? { ...live, isCwl: true } : null;
@@ -116,4 +121,4 @@ async function liveWar(coc, clanTag, { includePrep = false } = {}) {
   }
 }
 
-module.exports = { createReminders, liveWar, keyOf, raidKey, raidWeekendPossible, permanentDm };
+module.exports = { createReminders, liveWar, keyOf, raidKey, raidWeekendPossible, permanentDm, whenText };

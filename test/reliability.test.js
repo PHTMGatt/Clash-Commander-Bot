@@ -92,7 +92,7 @@ function fakeInteraction(over = {}) {
 }
 
 const ctx = (configOver = {}) => ({
-  config: { commandsChannelId: '', statusChannelId: '', statsChannelId: '', dataDir: '.', ...configOver },
+  config: { commandsChannelId: '', statusChannelId: '', statsChannelId: '', dataDir: '.', clanTag: '%23ABC', ...configOver },
   coc: { currentWar: async () => warEndingIn(100) },
   state: { alertsEnabled: true },
   sendTo: async () => {},
@@ -122,7 +122,7 @@ test('commands: replies still go out when Discord accepts them', async () => {
   });
   await handle(ok, ctx());
   await handle({ ...ok, commandName: 'war', deferReply: async () => {} }, ctx());
-  assert.match(replies[0], /Online/);
+  assert.match(replies[0], /online/);
   assert.match(replies[1], /Posted in <#chan>/);
 });
 

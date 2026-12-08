@@ -12,13 +12,32 @@ function createLinks(file, { now = () => Date.now() } = {}) {
   const user = (id) => (data[id] ??= { accounts: {}, remind: false });
 
   return {
-    link(discordId, tag, { verified = false } = {}) {
+    // Links an account. One Discord member per account: if someone else already holds the tag, only
+    // a verified link (the in-game API token proves who owns it today) moves it; otherwise it is
+    // refused. Returns { tag, movedFrom: [discord ids it was taken from] }.
+    link(discordId, tag, { verified = false, name = null } = {}) {
       const t = displayTag(tag);
+      const others = Object.keys(data).filter((id) => id !== String(discordId) && data[id]?.accounts?.[t]);
+      if (others.length && !verified) {
+        throw Object.assign(new Error(`${t} is already linked to another member. If it is yours, link it again with your in-game API token (Settings > More Settings > API token) to prove it.`), { status: 400 });
+      }
       const u = user(discordId);
-      if (!u.accounts[t] && Object.keys(u.accounts).length >= MAX_ACCOUNTS) throw new Error(`You can link up to ${MAX_ACCOUNTS} accounts.`);
-      u.accounts[t] = { ...(u.accounts[t] || {}), verified: verified || Boolean(u.accounts[t]?.verified), linkedAt: u.accounts[t]?.linkedAt || new Date(now()).toISOString() };
+      if (!u.accounts[t] && Object.keys(u.accounts).length >= MAX_ACCOUNTS) throw Object.assign(new Error(`You can link up to ${MAX_ACCOUNTS} accounts. /unlink one first.`), { status: 400 });
+      for (const id of others) {
+        delete data[id].accounts[t];
+        if (!Object.keys(data[id].accounts).length) delete data[id];
+      }
+      const prev = u.accounts[t] || {};
+      u.accounts[t] = { ...prev, verified: verified || Boolean(prev.verified), linkedAt: prev.linkedAt || new Date(now()).toISOString(), ...(name ? { name: String(name).slice(0, 32) } : {}) };
       save();
-      return t;
+      return { tag: t, movedFrom: others };
+    },
+    // Remember the in-game name shown in autocomplete (refreshed whenever the bot reads the profile).
+    setName(discordId, tag, name) {
+      const a = data[discordId]?.accounts?.[displayTag(tag)];
+      if (!a || !name || a.name === name) return;
+      a.name = String(name).slice(0, 32);
+      save();
     },
     unlink(discordId, tag) {
       const t = displayTag(tag);

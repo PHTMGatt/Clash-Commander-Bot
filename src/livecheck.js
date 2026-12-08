@@ -98,6 +98,10 @@ async function runLiveCheck({ env = process.env, tag = '', fetchImpl = fetch, ou
           else {
             fields('War (/mywar, /calls)', war, ['state', 'endTime', 'clan', 'opponent']);
             fields('War member', war.opponent?.members?.[0], ['tag', 'name', 'mapPosition', 'townhallLevel']);
+            // The war feed, matchup and report read these on each attack (both sides).
+            const attack = [...(war.clan?.members || []), ...(war.opponent?.members || [])].flatMap((m) => m.attacks || [])[0];
+            if (attack) fields('War attack (feed, report)', attack, ['attackerTag', 'defenderTag', 'stars', 'destructionPercentage', 'order']);
+            else add('skip', 'War attack (feed, report)', 'no attacks in this war yet');
           }
         } catch (e) { quiet(e, 'War (/mywar, /calls)'); }
         try {

@@ -54,10 +54,36 @@ Goal: ready for its first live run the moment the token is in `.env`. All local 
 - **Tests:** 104/104, smoke 39/39, dry run 34/34.
 - **Pi switch:** raspbi-pilot branch `gw/clash-commander-switch-1207`: unit renamed `clash-commander`, and `scripts/switch-to-clash-commander.sh` (dry run by default, copies War Oracle's `.env` and `data/*.json`, preflight + live check before the switch, automatic fallback to War Oracle, `rollback` mode).
 
+## Overnight upgrade (2026-12-07, branch `gw/clash-op-1207`)
+
+**War Oracle parity, checked feature by feature** against War Oracle's last own code (`18c9296:index.js` and its README):
+
+| War Oracle feature | Where now | Tested by |
+| --- | --- | --- |
+| `/ping` | `src/commands.js` | reliability, dry run |
+| `/war status` (posts to `WAR_STATUS_CHANNEL_ID`) | `src/commands.js`, now CWL-aware | reliability, dry run |
+| `/war stats` from the saved snapshot (`WAR_STATS_CHANNEL_ID`) | `src/commands.js`, `src/poller.js` | reliability (snapshot keeps the last war), dry run |
+| `/war alerts on\|off` | owner only, saved across restarts | hardening |
+| Threshold alerts (`ALERT_MINUTES`, once per war) | `src/war.js`, `src/poller.js`, `data/alerts_sent.json` | war, reliability, live (War Oracle data taken over with no repeat) |
+| Polling every `POLL_SECONDS` | `src/runtime.js`, `src/app.js` | hardening, polish |
+| Commands locked to `BOT_COMMANDS_CHANNEL_ID` | `src/commands.js` | commands (new parity test) |
+| Same `.env` names and data files | `src/config.js` | live |
+| README promise "snapshot tracking to detect meaningful changes" (never built in War Oracle) | now the live attack feed (`src/intel.js`, `src/tracker.js`) | intel |
+
+**Gap found and closed:** War Oracle (and the merged bot until now) only read `/currentwar`, which says "not in war" for the whole CWL week, so the home clan got no alerts during league week. The home war now falls back to the live league round.
+
+**Built:** war intelligence (matchup, live feed, end-of-war report, `/war matchup`, `/war report`), raid weekend summary post, `/help`, tag autocomplete, one-member-per-account linking with verified moves, Discord-timestamp reminders, poll backoff and outage gating, gateway watchdog, richer heartbeat, bounded API cache. Details in the README ("What's new").
+
+**Checked, no change needed:** donations board (ratios, rank, zero donors), CWL `/cwl` and `/league` (per-member stars across the week, missed attacks), reminders across restarts (sent keys on disk) and time zones (everything computed in UTC from the API's end times), atomic storage, graceful shutdown.
+
+**Original Clash Commander ideas (old README, never implemented):** `/audit` exists as the offline server audit CLI (`server/`); `/whois`, `/note`, `/notes`, `/inactive`, `/ping mods|leaders` were not built: mod/leader pings go against the no-pings decision, leadership notes would store opinions about members (Bryen's call), and the API has no "last seen" for an honest inactivity report.
+
+**Tests:** 104 -> 129 (`npm test`), smoke 39/39, dry run 34 -> 40. Offline only; nothing ran against Discord, the Clash API or a Pi.
+
 ## Open
 
 - **Black Death Discord study:** needs Bryen's logged-in Discord. Skipped; to do when he can.
-- **Ideas not built:** a clan-agnostic war summary channel post, a per-TH max-level table so `/progress` can show "what's left" (the API's `maxLevel` is the game max, not the TH cap), a scheduled upgrade digest, and channel posts for raid/Clan Games results.
+- **Ideas not built:** a per-TH max-level table so `/progress` can show "what's left" (the API's `maxLevel` is the game max, not the TH cap), a scheduled upgrade digest, and a channel post for Clan Games results (raid weekend results are posted since 12-07).
 - **Not verified live:** Discord, the Clash API, the Pi, Docker build and RSS on a Pi. The API fixtures are hand-built to the documented format; the first live run should confirm the field names used for raid seasons (`attackLimit`, `bonusAttackLimit`, `capitalResourcesLooted`) and the `Games Champion` achievement.
 - **Known limits:** `/link` without an API token is unverified, so anyone can link any public tag (read-only data; calls and reminders then act for that tag). Clan Games dates are assumed (22nd to 28th) because the API does not publish them. A member who raided in another clan earlier the same weekend can be shown with more attacks left than they have.
 - **Identity (2026-12-07, done):** the War Oracle app 1465421621874397298 is now named Clash Commander with the new icon, so there's **no token swap**. The old app 1373178255120666674 is "Clash Commander (retired)".

@@ -65,7 +65,7 @@ test('dry run: every registered command and subcommand is exercised and answers'
   const r = await runDryRun({ out: (l) => lines.push(l), verbose: false });
   assert.equal(r.ok, true, lines.filter((l) => l.startsWith('✖')).join('\n'));
   assert.deepEqual([...new Set(r.paths)].sort(), commandPaths(definitions).sort());
-  assert.equal(commandPaths(definitions).length, 26);
+  assert.equal(commandPaths(definitions).length, 29);
   assert.match(lines.join('\n'), /DRY RUN PASS/);
 });
 
@@ -95,7 +95,7 @@ async function live(rigOpts, { env = liveEnv(), tag = '#2PP0JC8' } = {}) {
 test('live check: passes on a healthy setup, reads only, and prints no secret', async () => {
   const { r, text, seen } = await live();
   assert.equal(r.ok, true, text);
-  for (const m of [/Bot identity: "Clash Commander"/, /Servers: 1: Iron Wolves HQ/, /Slash commands: all 24 registered globally/, /Clan Games source: "Games Champion" achievement present/, /Raid member: has tag, name, attacks, attackLimit, bonusAttackLimit, capitalResourcesLooted/, /War member: has/, /Bot process: not started yet/, /LIVE CHECK PASSED/]) assert.match(text, m);
+  for (const m of [/Bot identity: "Clash Commander"/, /Servers: 1: Iron Wolves HQ/, /Slash commands: all 25 registered globally/, /Clan Games source: "Games Champion" achievement present/, /Raid member: has tag, name, attacks, attackLimit, bonusAttackLimit, capitalResourcesLooted/, /War member: has/, /War attack \(feed, report\): has attackerTag, defenderTag, stars, destructionPercentage, order/, /Bot process: not started yet/, /LIVE CHECK PASSED/]) assert.match(text, m);
   assert.ok(seen.every((s) => s.method === 'GET'), 'the live check must never write');
   assert.ok(seen.every((s) => !/verifytoken|\/messages|\/channels/.test(s.url)));
   assert.ok(!text.includes(DISCORD_TOKEN) && !text.includes(COC_KEY) && !/NNNN|hhhh/.test(text));
@@ -120,7 +120,7 @@ test('live check: wrong app, no servers, commands not registered yet, old comman
   assert.equal(wrong.r.warned, 3);
 
   const old = await live({ registered: [{ name: 'ping' }, { name: 'war' }, { name: 'oracle' }] }, { tag: '' });
-  assert.match(old.text, /missing: status, lockdown/);
+  assert.match(old.text, /missing: help, status, lockdown/);
   assert.match(old.text, /Old slash commands: still registered from an earlier bot version: oracle/);
 
   const guild = await live({}, { env: liveEnv({ GUILD_ID: '777777777777777777' }), tag: '' });

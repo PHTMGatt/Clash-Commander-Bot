@@ -52,4 +52,27 @@ function createShutdown({ stopLoop, app, client, exit = (c) => process.exit(c), 
   };
 }
 
-module.exports = { clientOptions, createPollLoop, createShutdown };
+// Gateway watchdog. discord.js reconnects by itself, but a connection that stays down for a long
+// time (a stuck resume after a network change on the Pi) never comes back without a fresh process.
+// After `limitMs` of continuous downtime it calls onStuck once (index.js exits with code 1, and
+// systemd's Restart=always starts a clean copy). Short drops reset the clock.
+function createWatchdog({ isUp, onStuck, limitMs = 15 * 60e3, everyMs = 60e3, now = () => Date.now(), setIntervalImpl = setInterval, clearIntervalImpl = clearInterval }) {
+  let downSince = null;
+  let timer = null;
+  let fired = false;
+  function check() {
+    let up = false;
+    try { up = Boolean(isUp()); } catch { up = false; }
+    if (up) { downSince = null; return false; }
+    downSince ??= now();
+    if (!fired && now() - downSince >= limitMs) { fired = true; onStuck(now() - downSince); return true; }
+    return false;
+  }
+  return {
+    check,
+    start() { if (!timer) { timer = setIntervalImpl(check, everyMs); timer.unref?.(); } },
+    stop() { if (timer) clearIntervalImpl(timer); timer = null; },
+  };
+}
+
+module.exports = { clientOptions, createPollLoop, createShutdown, createWatchdog };

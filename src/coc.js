@@ -23,6 +23,8 @@ class ApiError extends Error {
   }
 }
 
+const MAX_CACHE = 200;
+
 const RETRYABLE = (status) => status === 429 || status === 500 || status === 502 || status === 504 || status === -1;
 
 function createClient({
@@ -124,7 +126,10 @@ function createClient({
     const p = call(path)
       .then((value) => {
         cache.set(path, { at: now(), value });
-        if (cache.size > 500) cache.delete(cache.keys().next().value);
+        // Bounded memory on a Pi: drop expired entries once the map grows, then cap it outright
+        // (oldest first). A league week touches ~30 wars; nothing is kept longer than its TTL needs.
+        if (cache.size > MAX_CACHE / 2) for (const [k, v] of cache) if (now() - v.at >= cacheTtlMs) cache.delete(k);
+        while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
         return value;
       })
       .finally(() => inflight.delete(path));
@@ -153,6 +158,7 @@ function createClient({
     verifyToken: (tag, apiToken) => call(`/players/${enc(tag)}/verifytoken`, { method: 'POST', body: JSON.stringify({ token: String(apiToken) }) }),
     health: () => ({ ...health, maintenance: health.maintenanceUntil > now() }),
     clearCache: () => cache.clear(),
+    cacheSize: () => cache.size,
   };
 }
 

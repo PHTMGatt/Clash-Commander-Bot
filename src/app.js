@@ -13,12 +13,18 @@ const { writeHeartbeat } = require('./health');
 const { readJsonSafe, writeJsonAtomic } = require('./store');
 const { createOnboarding } = require('./onboarding');
 const { createBoards } = require('./boards');
+const { createWarTracker } = require('./tracker');
+const { raidSummary } = require('./raids');
+const { parseTime } = require('./war');
+const { displayTag } = require('./tags');
 
 const GAMES_SAMPLE_MS = 15 * 60e3;
 const HOUR = 3600e3;
+const RAID_CHECK_MS = 30 * 60e3;
 
-// deps: { config, coc, sendTo(channelId, payload), sendDM(userId, content), log?, now? }
-function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, log = console, now = () => Date.now() }) {
+// deps: { config, coc, sendTo(channelId, payload), sendDM(userId, content), editMessage?, gateway?, log?, now? }
+// gateway(): true while the Discord connection is up (recorded in the heartbeat for `npm run health`).
+function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, gateway = null, log = console, now = () => Date.now() }) {
   fs.mkdirSync(config.dataDir, { recursive: true });
   const file = (name) => path.join(config.dataDir, name);
 
@@ -33,10 +39,17 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
   const onboarding = createOnboarding({ coc, links, config, now, log });
   const boards = createBoards({ coc, config, settings, saveSettings, sendTo, editMessage, log, now });
 
+  const snapshotFile = commands.snapshotFile(config);
+  const tracker = createWarTracker({
+    config, coc, sendTo, log, now,
+    file: file('war_tracker.json'),
+    loadSnapshot: () => readJsonSafe(snapshotFile, null, { log }),
+  });
+
   const alertsFile = file('alerts_sent.json');
   const pollWar = createWarPoller({
-    config, coc, state, sendTo, log, now,
-    saveSnapshot: (war) => writeJsonAtomic(commands.snapshotFile(config), war),
+    config, coc, state, sendTo, log, now, tracker,
+    saveSnapshot: (war) => writeJsonAtomic(snapshotFile, war),
     fired: loadFired(alertsFile),
     saveFired: (fired) => saveFired(alertsFile, fired),
   });
@@ -68,6 +81,38 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
     return n;
   }
 
+  // Raid weekend summary for the home clan, posted once after the weekend ends (Monday 07:00 UTC):
+  // loot, top raiders, unused attacks and who never raided. Checked every 30 minutes on Mon/Tue only.
+  let lastRaidCheck = 0;
+  async function raidWeekendReport() {
+    if (!config.clanTag || config.warReports === false || !config.reportChannelId || !state.alertsEnabled) return 0;
+    const t = now();
+    const d = new Date(t);
+    if (!((d.getUTCDay() === 1 && d.getUTCHours() >= 7) || d.getUTCDay() === 2)) return 0;
+    if (t - lastRaidCheck < RAID_CHECK_MS) return 0;
+    lastRaidCheck = t;
+    const home = displayTag(config.clanTag);
+    const season = (await coc.capitalRaids(home, 1))?.items?.[0];
+    if (!season || season.state !== 'ended' || settings.raidReported === season.startTime) return 0;
+    const end = parseTime(season.endTime);
+    if (!end || t - end.getTime() > 36 * HOUR) { saveSettings({ raidReported: season.startTime }); return 0; }
+    const clan = await coc.clan(home).catch(() => null);
+    await sendTo(config.reportChannelId, { embeds: [raidSummary({ season, clanName: clan?.name, clanMembers: clan?.memberList || [], now: t })], allowedMentions: { parse: [] } });
+    saveSettings({ raidReported: season.startTime });
+    return 1;
+  }
+
+  // Discord gateway up/down, for the heartbeat: since when has it been down?
+  let gatewayDownSince = null;
+  function gatewayState() {
+    if (typeof gateway !== 'function') return null;
+    let up = false;
+    try { up = Boolean(gateway()); } catch { up = false; }
+    if (up) gatewayDownSince = null;
+    else gatewayDownSince ??= now();
+    return { up, downSince: gatewayDownSince };
+  }
+
   let ticking = null;
   let stopped = false;
   // One pass of everything periodic. Never throws; never overlaps itself.
@@ -77,12 +122,16 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
     ticking = (async () => {
       try {
         await pollWar();
-        if (config.cocToken) {
+        // While the API is down for everyone (maintenance, refused key/IP, no network) the other jobs
+        // would only queue failing calls and timeouts; they resume with the first good war poll.
+        if (config.cocToken && !pollWar.outage()) {
           await remind().catch((e) => log.warn('Reminders failed:', e.message));
           await sampleGames().catch((e) => log.warn('Clan Games sampling failed:', e.message));
           await boards.refresh().catch((e) => log.warn('Board refresh failed:', e.message));
+          await raidWeekendReport().catch((e) => { if (e.status !== 503) log.warn('Raid weekend summary failed:', e.message); });
         }
-        writeHeartbeat(config.dataDir, now()); // read by `npm run health` (systemd/Docker health check)
+        // Read by `npm run health` (systemd/Docker health check).
+        writeHeartbeat(config.dataDir, now(), { gateway: gatewayState(), api: pollWar.outage() ? 'down' : 'ok' });
       } catch (e) {
         log.error('Tick failed:', e);
       } finally {
@@ -92,13 +141,15 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
     return ticking;
   }
 
-  const ctx = { config, coc, state, sendTo, links, games, calls, saveSettings, now, boards };
+  const ctx = { config, coc, state, sendTo, links, games, calls, saveSettings, now, boards, tracker };
   return {
-    state, links, games, calls, tick, boards, onboarding,
+    state, links, games, calls, tick, boards, onboarding, tracker, raidWeekendReport,
     // Buttons and modals (onboarding). Unknown ids are ignored; errors never escape.
     handleComponent: (interaction) => onboarding.handle(interaction).catch((e) => { log.error('Component failed:', e); return true; }),
     definitions: commands.definitions,
     handle: (interaction) => commands.handle(interaction, ctx),
+    // Tag suggestions while typing. Never throws.
+    autocomplete: (interaction) => require('./companion').autocomplete(interaction, ctx).catch(() => false),
     // Stop taking ticks and wait (bounded) for the one in flight. Every write is already atomic,
     // so there is nothing to flush.
     async stop(timeoutMs = 8000) {

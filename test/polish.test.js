@@ -171,10 +171,14 @@ test('poller: a lasting API refusal (403 key/IP) is logged once until it changes
   const state = { alertsEnabled: true };
   let fail = { status: 403 };
   let calls = 0;
-  const poll = createWarPoller({
+  let clock = Date.UTC(2026, 11, 7);
+  const later = () => { clock += 3600e3; }; // past any backoff (max 15 minutes)
+  const raw = createWarPoller({
     config: { cocToken: 's', clanTag: '%23A', alertMinutes: [30] }, state, sendTo: async () => {}, saveSnapshot: () => {}, log: { warn: (...a) => warns.push(a.join(' ')) },
     coc: { currentWar: async () => { calls += 1; if (fail) throw Object.assign(new Error(`Clash API ${fail.status} accessDenied.invalidIp`), fail); return { state: 'notInWar' }; } },
+    now: () => clock,
   });
+  const poll = async () => { await raw(); later(); };
   await poll(); await poll(); await poll();
   assert.equal(calls, 3);
   assert.equal(warns.length, 1);
