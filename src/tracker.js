@@ -98,28 +98,41 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
       entry.endTime = war.endTime || entry.endTime;
       lastSeen.set(current, war);
 
+      // Each card is its own step: a channel that refuses one card (missing access, Discord 5xx) must
+      // not hold back the others. The first failure is rethrown at the end so the poller logs it, and
+      // the failed card is retried next poll.
+      let failed = null;
+      const step = async (fn) => { try { await fn(); } catch (e) { failed ??= e; } };
+
       if (!entry.matchup) {
-        if (post && reportsOn()) {
-          if (readHeroes && !entry.heroes && typeof coc.player === 'function') {
-            try { entry.heroes = await heroesFor(war); } catch { entry.heroes = null; }
+        await step(async () => {
+          if (post && reportsOn()) {
+            if (readHeroes && !entry.heroes && typeof coc.player === 'function') {
+              try { entry.heroes = await heroesFor(war); } catch { entry.heroes = null; }
+            }
+            await sendTo(config.reportChannelId, { embeds: [matchupEmbed(war, { heroes: entry.heroes || null })], ...quiet });
           }
-          await sendTo(config.reportChannelId, { embeds: [matchupEmbed(war, { heroes: entry.heroes || null })], ...quiet });
-        }
-        entry.matchup = true;
+          entry.matchup = true;
+        });
       }
 
       if (war.state === 'inWar' || war.state === 'warEnded') {
-        const fresh = newAttacksSince(war, entry.lastOrder);
-        if (fresh.length) {
-          if (post && config.feedChannelId) await sendTo(config.feedChannelId, { embeds: [feedEmbed(war, fresh)], ...quiet });
-          entry.lastOrder = Math.max(entry.lastOrder, ...fresh.map((a) => a.order));
-        }
+        await step(async () => {
+          const fresh = newAttacksSince(war, entry.lastOrder);
+          if (fresh.length) {
+            if (post && config.feedChannelId) await sendTo(config.feedChannelId, { embeds: [feedEmbed(war, fresh)], ...quiet });
+            entry.lastOrder = Math.max(entry.lastOrder, ...fresh.map((a) => a.order));
+          }
+        });
       }
 
       if (war.state === 'warEnded' && !entry.reported) {
-        if (post && reportsOn()) await sendTo(config.reportChannelId, { embeds: [reportEmbed(war)], ...quiet });
-        entry.reported = true;
+        await step(async () => {
+          if (post && reportsOn()) await sendTo(config.reportChannelId, { embeds: [reportEmbed(war)], ...quiet });
+          entry.reported = true;
+        });
       }
+      if (failed) throw failed;
     } finally {
       if (JSON.stringify(wars) !== before) {
         try { store.save(); } catch (e) { log.warn('Could not save the war tracker:', e.message); }
