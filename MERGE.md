@@ -6,7 +6,7 @@ Bryen's direction is two bots only: **Gandalf the White** and **Clash Commander*
 
 - **Code base: War-Oracle-Bot.** It already held everything Clash Commander did, plus tests, CI, security workflows, restart-safe alerts and the Pi installer. The old Clash-Commander-Bot repo is gone from GitHub (404). The only copy is the local folder `D:/Code/Clash-Commander-Bot` (6 basic commands, all already ported). Keep it as history and don't build on it.
 - **Branch:** `gw/clash-commander-1204` in `D:/Code/_wt/clash-commander-1204`. It's War Oracle's `claude-forge` plus `/status` (29a55e4, folded in; the separate War Oracle push is cancelled) plus the player companion and Pi files. Local only.
-- **Repo name (Bryen's step, later):** rename GitHub `War-Oracle-Bot` to `Clash-Commander-Bot`. The name is free now that the old repo is gone, and GitHub redirects the old URLs. Then update the CI badge and raspbi-pilot's `War-Oracle-Bot` paths and unit name.
+- **Repo name (done):** GitHub `War-Oracle-Bot` is now `Clash-Commander-Bot`; GitHub redirects the old URLs. The CI badge points at the new name, and raspbi-pilot's unit is `clash-commander` (its switch script still reads the old `/opt/bots/War-Oracle-Bot` folder on purpose: that is where the running War Oracle lives on the Pi).
 
 ## How the Clash Commander identity runs it
 
@@ -42,7 +42,7 @@ Goal: ready for its first live run the moment the token is in `.env`. All local 
 - **Live check:** `npm run live-check -- --tag "#TAG"` is read-only (GET requests only): bot identity, servers, registered commands, and whether the real API responses contain every field the bot reads. This is what replaces trust in the hand-built fixtures.
 - **Guide:** `docs/LIVE-CHECK.md` (what it needs, steps, 5-minute Discord script, going back).
 - **Tests:** 92/92, smoke 39/39, dry run 34/34. Still no live run: no token has been set.
-- **What is left of the old names:** the GitHub repo name and CI badge (`War-Oracle-Bot`, until the rename), `.gitleaks.toml`'s title, and the `WarOracle.png` image file (unused by the code; left in place).
+- **What is left of the old names:** only the `WarOracle.png` image file (unused by the code; left in place until Bryen decides) and the historical mentions of War Oracle, the bot this one absorbed. The repo name, CI badge and `.gitleaks.toml` title are Clash Commander's.
 
 ## Finishing pass (2026-12-07)
 

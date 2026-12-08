@@ -160,5 +160,5 @@ These are Bryen's decisions, one at a time, none of them done by the scripts abo
 
 1. Push the branch and open a pull request.
 2. Install on the Pi: [PI.md](PI.md).
-3. Rename the GitHub repo `War-Oracle-Bot` to `Clash-Commander-Bot`.
+3. ~~Rename the GitHub repo `War-Oracle-Bot` to `Clash-Commander-Bot`.~~ Done: the repo is `PHTMGatt/Clash-Commander-Bot`.
 4. Retire the War Oracle app and the old bots.
