@@ -374,3 +374,16 @@ test('poller and reminders: a finished league week is not walked round by round 
   assert.equal(await liveWar(coc, '#2Q82LRL'), null);
   assert.equal(wars, 0);
 });
+
+test('tracker: a report channel that refuses posts never blocks the live feed', async () => {
+  const posts = [];
+  const dir = tmp();
+  const tr = createWarTracker({ config: { clanTag: '%232Q82LRL', reportChannelId: 'reports', feedChannelId: 'feed', warReports: true }, coc: {}, file: path.join(dir, 't.json'), log: quiet, now: () => T0, readHeroes: false,
+    sendTo: async (c, p) => { if (c === 'reports') throw new Error('Missing Access'); posts.push(c); } });
+  const prep = war('preparation', { clan: { ...war().clan, members: war().clan.members.map((m) => ({ ...m, attacks: [] })) }, opponent: { ...war().opponent, members: war().opponent.members.map((m) => ({ ...m, attacks: [] })) } });
+  await assert.rejects(tr.observe(prep)); // the matchup failed: reported to the poller, retried next poll
+  await assert.rejects(tr.observe(war()));
+  assert.deepEqual(posts, ['feed'], 'the attacks still reach the feed channel');
+  await assert.rejects(tr.observe(war()));
+  assert.deepEqual(posts, ['feed'], 'and are not posted twice');
+});
