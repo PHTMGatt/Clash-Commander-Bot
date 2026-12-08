@@ -387,3 +387,57 @@ test('tracker: a report channel that refuses posts never blocks the live feed', 
   await assert.rejects(tr.observe(war()));
   assert.deepEqual(posts, ['feed'], 'and are not posted twice');
 });
+
+// --- review findings 12-08 -----------------------------------------------------------------------
+
+test('poller: a private war log 403 is not an API outage; a refused key or IP is', async () => {
+  // The real client turns each body into an ApiError, as the Clash API sends them.
+  const bodies = {
+    private: { reason: 'accessDenied', message: 'Access denied, either because of missing/incorrect credentials or used API token does not grant access to the requested resource.' },
+    badKey: { reason: 'accessDenied', message: 'Invalid authorization' },
+    badIp: { reason: 'accessDenied.invalidIp', message: 'Invalid authorization: API key does not allow access from IP 203.0.113.9' },
+  };
+  for (const [kind, body] of Object.entries(bodies)) {
+    const fetchImpl = async () => ({ ok: false, status: 403, headers: { get: () => null }, text: async () => JSON.stringify(body) });
+    const coc = createClient({ token: 'x', clanTag: '%23A', fetchImpl, now: () => T0, sleep: async () => {}, minIntervalMs: 0 });
+    const state = { alertsEnabled: true };
+    const poll = createWarPoller({ config: { cocToken: 's', clanTag: '%23A', alertMinutes: [30] }, state, sendTo: async () => {}, saveSnapshot: () => {}, log: quiet, now: () => T0, coc });
+    await poll();
+    assert.deepEqual([state.lastPoll.ok, state.lastPoll.error], [false, 'HTTP 403'], kind);
+    assert.equal(poll.outage(), kind !== 'private', `${kind}: outage() decides whether reminders, boards and raids run`);
+  }
+});
+
+test('tracker: a war that drops out of view long before its end still gets its end-of-war report', async () => {
+  let clock = T0;
+  const { mk, posts } = rig({ now: () => clock });
+  const tr = mk();
+  await tr.observe(war()); // battle day, ends T0 + 18 h
+  // The API briefly shows no war (glitch, war log flipped private, restart of the game's war service).
+  clock += 5 * 60e3;
+  await tr.observe({ state: 'notInWar' });
+  assert.equal(posts.filter((p) => p.channelId === 'reports').length, 0, 'no report for a war that is still running');
+  // It comes back and ends normally.
+  clock += 5 * 60e3;
+  await tr.observe(war());
+  clock = T0 + 18 * 3600e3 + 60e3;
+  await tr.observe(war('warEnded'));
+  const reports = posts.filter((p) => /Victory/.test(p.title));
+  assert.equal(reports.length, 1, 'the end-of-war report is posted once');
+});
+
+test('tracker: a war that vanished for good before its end is reported once it has ended (last data, not final)', async () => {
+  let clock = T0;
+  const { mk, posts } = rig({ now: () => clock });
+  const tr = mk();
+  await tr.observe(war());
+  clock += 60 * 60e3;
+  await tr.observe({ state: 'notInWar' });
+  clock += 6 * 3600e3;
+  await tr.observe({ state: 'notInWar' });
+  assert.equal(posts.length, 0, 'still running: nothing yet');
+  clock = T0 + 18 * 3600e3 + 3 * 60e3;
+  await tr.observe({ state: 'notInWar' });
+  await tr.observe({ state: 'notInWar' });
+  assert.equal(posts.filter((p) => p.channelId === 'reports').length, 1, 'reported once after its end time');
+});

@@ -60,10 +60,13 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
       if (!war) { const s = loadSnapshot(); if (s && warId(config.clanTag, s) === id) war = s; }
       final = war?.state === 'warEnded';
     }
-    entry.reported = true;
     const end = parseTime(war?.endTime)?.getTime() ?? null;
+    // Out of view but not over yet (API glitch, war log briefly private): keep waiting. It is either
+    // seen again and reported normally, or reported from the last data once its end time has passed.
+    if (war && war.state !== 'preparation' && end !== null && end > now() + 10 * 60e3) return false;
+    entry.reported = true;
     // Only a war that really reached battle day and is over (or ends within minutes of the last poll).
-    if (!war || war.state === 'preparation' || end === null || end > now() + 10 * 60e3) return true;
+    if (!war || war.state === 'preparation' || end === null) return true;
     if (!post || !reportsOn() || now() - end > 24 * HOUR) return true;
     await sendTo(config.reportChannelId, { embeds: [reportEmbed({ ...war, state: 'warEnded' }, { final })], ...quiet });
     return true;
