@@ -61,9 +61,11 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
       final = war?.state === 'warEnded';
     }
     const end = parseTime(war?.endTime)?.getTime() ?? null;
-    // Out of view but not over yet (API glitch, war log briefly private): keep waiting. It is either
-    // seen again and reported normally, or reported from the last data once its end time has passed.
-    if (war && war.state !== 'preparation' && end !== null && end > now() + 10 * 60e3) return false;
+    // Out of view but not over yet (the API said notInWar for a poll, or another league round took its
+    // place): keep waiting, on preparation day too. It is either seen again and reported normally, or
+    // closed once its end time has passed: with a report from the last data, or without one if it was
+    // only ever seen on preparation day (there is nothing to report).
+    if (war && end !== null && end > now() + 10 * 60e3) return false;
     entry.reported = true;
     // Only a war that really reached battle day and is over (or ends within minutes of the last poll).
     if (!war || war.state === 'preparation' || end === null) return true;

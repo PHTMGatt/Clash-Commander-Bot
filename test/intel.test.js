@@ -441,3 +441,36 @@ test('tracker: a war that vanished for good before its end is reported once it h
   await tr.observe({ state: 'notInWar' });
   assert.equal(posts.filter((p) => p.channelId === 'reports').length, 1, 'reported once after its end time');
 });
+
+test('tracker: a war that drops out of view on preparation day still gets its end-of-war report', async () => {
+  let clock = T0 - 10 * 3600e3; // preparation day: battle starts T0 - 6 h, ends T0 + 18 h
+  const { mk, posts } = rig({ now: () => clock });
+  const tr = mk();
+  await tr.observe(war('preparation'));
+  // One poll answers notInWar (or, in a league week, shows another round), then the war is back.
+  clock += 5 * 60e3;
+  await tr.observe({ state: 'notInWar' });
+  clock += 5 * 60e3;
+  await tr.observe(war('preparation'));
+  clock = T0;
+  await tr.observe(war());
+  clock = T0 + 18 * 3600e3 + 60e3;
+  await tr.observe(war('warEnded'));
+  assert.equal(posts.filter((p) => /Victory/.test(p.title)).length, 1, 'the end-of-war report is posted once');
+});
+
+test('tracker: a war only ever seen on preparation day is closed without a report once its end time has passed', async () => {
+  let clock = T0 - 10 * 3600e3;
+  const { mk, posts } = rig({ now: () => clock });
+  const tr = mk();
+  await tr.observe(war('preparation'));
+  const before = posts.length; // the matchup card
+  clock += 60 * 60e3;
+  await tr.observe({ state: 'notInWar' });
+  assert.equal(Object.values(tr.wars)[0].reported, false, 'still waiting for it to come back');
+  clock = T0 + 18 * 3600e3 + 3 * 60e3;
+  await tr.observe({ state: 'notInWar' });
+  await tr.observe({ state: 'notInWar' });
+  assert.equal(Object.values(tr.wars)[0].reported, true, 'closed after its end time');
+  assert.equal(posts.length, before, 'and nothing was posted: there is no battle data to report');
+});
