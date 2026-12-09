@@ -51,8 +51,8 @@ async function homeWar(coc, clanTag) {
 }
 
 // deps: { config, coc, state: { alertsEnabled, lastPoll? }, sendTo(channelId, payload), saveSnapshot(war),
-//         fired?, saveFired?(set), tracker?, log?, now? }
-function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), saveFired = () => {}, tracker = null, log = console, now = () => Date.now() }) {
+//         fired?, saveFired?(set), tracker?, knownEnd?() -> ms of a war end saved before a restart, log?, now? }
+function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new Set(), saveFired = () => {}, tracker = null, knownEnd = () => 0, log = console, now = () => Date.now() }) {
   let polling = false;
   // Backoff: after the second outage in a row the poll waits 2, 4, 8... poll intervals (max 15 min),
   // so a refused key or a dead network costs one call now and then instead of one every poll.
@@ -60,13 +60,20 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
   let resumeAt = 0;
   let down = false; // the whole API is unusable (not just this clan's war log)
   let trouble = null; // { kind, since } while polls keep failing; null after a good poll
-  let lastEnd = 0; // end time of the last live war seen (ms), for the near-end backoff cap
+  // End time of the last live war seen (ms), for the near-end backoff cap. Seeded from disk: a power cut
+  // restarts the Pi before the router is back, and without the saved end the first polls after boot
+  // would back off up to 15 minutes in the last hours of a war and could lose the 30-minute alert.
+  let lastEnd = 0;
+  try { lastEnd = Number(knownEnd()) || 0; } catch { lastEnd = 0; }
   const pollMs = (config.pollSeconds || 180) * 1000;
 
   async function pollWar() {
     if (!config.cocToken || !config.clanTag || polling) return;
     if (now() < resumeAt) return;
     polling = true;
+    // The backoff counts from when this poll started: the client's own retries (timeouts, 5xx) move the
+    // clock, and counting from after them made a two-interval wait miss its tick and last three.
+    const startedAt = now();
     try {
       const war = await homeWar(coc, config.clanTag);
       state.lastPoll = { at: now(), ok: true, warState: war?.state || 'unknown', cwl: Boolean(war?.isCwl) };
@@ -115,7 +122,7 @@ function createWarPoller({ config, coc, state, sendTo, saveSnapshot, fired = new
       if (OUTAGE(e.status)) {
         streak += 1;
         const cap = lastEnd && lastEnd > now() && lastEnd - now() < NEAR_END_MS ? 2 * pollMs : MAX_BACKOFF_MS;
-        if (streak >= 2) resumeAt = now() + Math.min(cap, pollMs * 2 ** (streak - 1));
+        if (streak >= 2) resumeAt = startedAt + Math.min(cap, pollMs * 2 ** (streak - 1));
       } else if (e.status === 404) { streak = 0; resumeAt = 0; down = false; trouble = null; }
       // Maintenance can last an hour and a refused key lasts until someone fixes it: say each problem
       // once (and again only after it changes or a good poll), not every few minutes in the journal.

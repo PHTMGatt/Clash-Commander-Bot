@@ -151,7 +151,19 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
   // Stored hero totals for a war (read at its start), for /war matchup.
   const heroes = (war) => wars[warId(config.clanTag, war)]?.heroes || null;
 
-  return { observe, heroes, wars };
+  // The latest end (ms) of a war still being followed (not yet reported), from the saved state, so
+  // the poller knows a war is near its end right after a restart, before the API answers again.
+  function knownEnd() {
+    let best = 0;
+    for (const entry of Object.values(wars)) {
+      if (entry.reported) continue;
+      const end = parseTime(entry.endTime)?.getTime();
+      if (end && end > best) best = end;
+    }
+    return best;
+  }
+
+  return { observe, heroes, wars, knownEnd };
 }
 
 module.exports = { createWarTracker, homeOnlyHeroTotal };
