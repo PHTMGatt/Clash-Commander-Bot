@@ -8,7 +8,7 @@
 // Cards never ping (allowedMentions parse []). Regular wars and CWL rounds alike.
 const { createJsonStore } = require('./store');
 const { warId, parseTime } = require('./war');
-const { matchupEmbed, feedEmbed, reportEmbed, newAttacksSince, maxOrder } = require('./intel');
+const { matchupEmbed, matchupHeadline, feedEmbed, feedHeadline, reportEmbed, reportHeadline, newAttacksSince, maxOrder } = require('./intel');
 
 const HOUR = 3600e3;
 const KEEP_WARS = 20;
@@ -70,7 +70,7 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
     // Only a war that really reached battle day and is over (or ends within minutes of the last poll).
     if (!war || war.state === 'preparation' || end === null) return true;
     if (!post || !reportsOn() || now() - end > 24 * HOUR) return true;
-    await sendTo(config.reportChannelId, { embeds: [reportEmbed({ ...war, state: 'warEnded' }, { final })], ...quiet });
+    await sendTo(config.reportChannelId, { content: reportHeadline({ ...war, state: 'warEnded' }, { final }), embeds: [reportEmbed({ ...war, state: 'warEnded' }, { final })], ...quiet });
     return true;
   }
 
@@ -109,13 +109,16 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
       let failed = null;
       const step = async (fn) => { try { await fn(); } catch (e) { failed ??= e; } };
 
+      // A matchup that could not go out in time (Discord refused it, the bot was down) is dropped
+      // once battle day is two hours old: a "plan your first hit" card is noise by then.
+      if (!entry.matchup && war.state !== 'preparation' && t - start >= 2 * HOUR) entry.matchup = true;
       if (!entry.matchup) {
         await step(async () => {
           if (post && reportsOn()) {
             if (readHeroes && !entry.heroes && typeof coc.player === 'function') {
               try { entry.heroes = await heroesFor(war); } catch { entry.heroes = null; }
             }
-            await sendTo(config.reportChannelId, { embeds: [matchupEmbed(war, { heroes: entry.heroes || null })], ...quiet });
+            await sendTo(config.reportChannelId, { content: matchupHeadline(war, t), embeds: [matchupEmbed(war, { heroes: entry.heroes || null })], ...quiet });
           }
           entry.matchup = true;
         });
@@ -125,7 +128,7 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
         await step(async () => {
           const fresh = newAttacksSince(war, entry.lastOrder);
           if (fresh.length) {
-            if (post && config.feedChannelId) await sendTo(config.feedChannelId, { embeds: [feedEmbed(war, fresh)], ...quiet });
+            if (post && config.feedChannelId) await sendTo(config.feedChannelId, { content: feedHeadline(war, fresh), embeds: [feedEmbed(war, fresh)], ...quiet });
             entry.lastOrder = Math.max(entry.lastOrder, ...fresh.map((a) => a.order));
           }
         });
@@ -133,7 +136,7 @@ function createWarTracker({ config, coc, sendTo, file, loadSnapshot = () => null
 
       if (war.state === 'warEnded' && !entry.reported) {
         await step(async () => {
-          if (post && reportsOn()) await sendTo(config.reportChannelId, { embeds: [reportEmbed(war)], ...quiet });
+          if (post && reportsOn()) await sendTo(config.reportChannelId, { content: reportHeadline(war), embeds: [reportEmbed(war)], ...quiet });
           entry.reported = true;
         });
       }

@@ -52,7 +52,7 @@ test('no alert when everyone attacked', () => {
 test('embeds build without throwing', () => {
   assert.ok(warStatusEmbed(war()).toJSON().fields.length >= 3);
   assert.ok(warStatsEmbed(war()).toJSON().title.includes('Us'));
-  assert.ok(alertEmbed(war(), 30).toJSON().title.includes('30m'));
+  assert.match(alertEmbed(war(), { now: Date.parse('2026-11-16T03:30:00Z') }).toJSON().title, /^🚨 War ends in 30m: \d+ attacks? left$/);
 });
 
 test('config: clan tag normalisation and validation', () => {

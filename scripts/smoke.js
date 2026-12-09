@@ -99,7 +99,7 @@ async function runSmoke({ out = console.log } = {}) {
     later();
     await app.tick();
     const alert = discord.posts.find((p) => p.channelId === ALERTS);
-    check('tick posts one war alert to the alerts channel', discord.posts.length === 1 && /War Alert: 120m left/.test(JSON.stringify(alert?.payload.embeds[0].toJSON())), JSON.stringify(discord.posts));
+    check('tick posts one war alert to the alerts channel', discord.posts.length === 1 && /War ends in 1h \d+m: 4 attacks left/.test(JSON.stringify(alert?.payload.embeds[0].toJSON())), JSON.stringify(discord.posts));
     check('tick DMs the war reminder', discord.dms.some((d) => d.userId === OWNER && /1 attack left in war vs \*\*Night Raiders\*\*/.test(d.content)), JSON.stringify(discord.dms));
     check('tick DMs the raid-weekend reminder', discord.dms.some((d) => /2 raid attacks left in \*\*Iron Wolves\*\*'s raid weekend, ends in 1h/.test(d.content)), JSON.stringify(discord.dms));
     check('heartbeat is written for the health check', checkHealth(dataDir, { maxAgeSeconds: 600, now: now() }).ok);

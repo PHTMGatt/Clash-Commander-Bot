@@ -10,15 +10,24 @@ It uses the official Clash of Clans API only ([developer.clashofclans.com](https
 
 ## Status
 
-Branch `gw/clash-op-1207`, 2026-12-07 (local, not pushed):
+Branch `sprint/clash-glance-1209`, 2026-12-09 (draft pull request, not merged, not on the Pi):
 
-- `npm test`: 129/129 pass (stubs and fixtures, no network).
+- `npm test`: 158/158 pass (stubs and fixtures, no network), including 15 whole-story runs of the real bot with a fake clock (`test/stories.test.js`).
 - `npm run smoke`: 39/39. The whole bot minus Discord's gateway against API fixtures: the alert and reminder loop, a restart, owner gates, maintenance and bad-key handling.
-- `npm run dryrun`: 40/40. Every one of the 29 command paths is run once and its reply printed, plus the matchup, feed and report cards the bot posts by itself.
+- `npm run dryrun`: 45/45. Every one of the 29 command paths is run once and its reply printed, plus every post the bot makes by itself (headline line and card) and the owner notices.
 - `npm run preflight` and `npm run live-check` are ready for when the tokens are in `.env`; both are tested against stubs only.
 - **Not done yet:** no run against real Discord or the live Clash API, nothing run on a Pi, Docker image not built. The API fixtures are hand-built to the documented format; `npm run live-check -- --tag "#TAG"` is what confirms them against the real API.
 
 **Going live: [docs/LIVE-CHECK.md](docs/LIVE-CHECK.md)** (what it needs, the read-only check, and a 5-minute Discord script).
+
+## What's new (2026-12-09, branch `sprint/clash-glance-1209`)
+
+- **Readable at a glance.** Every post the bot makes by itself starts with one plain line that says what happened, when and what to do; that line is what a phone notification shows. Example: `🚨 War vs Night Raiders ends in 1h 40m: 4 attacks left (3 members). Attack now.` The card below it follows one pattern (see `src/style.js`): `<emoji> <event>: <who>`, then the time as a Discord timestamp (each member sees their own time zone), then **Do now**, then the lists.
+- **Alerts tell the real time left**, not the threshold that triggered them (a late poll used to say "120m left" with 40 minutes to go).
+- **Nothing after its moment:** no alert and no reminder DM once the war is over by the clock (the API can still say `inWar` for a moment), no "ends in -1h -5m"; a matchup that could not go out in time is dropped two hours into battle day.
+- **Owner notices:** what the bot cannot fix by itself (a refused API key for 10 minutes, no answer from the API for 45 minutes, a private war log, a channel it is not allowed to post in) is sent to the bot owner **once** by DM with the next step, and once more when it works again. Maintenance and rate limits fix themselves and are not reported.
+- **Faster recovery near the end of a war:** in the last 3 hours the outage backoff is capped at two poll intervals, so the 30-minute alert is not lost to a 15-minute wait; a rate limit that outlasts the client's retries now pauses the other jobs like any outage.
+- **Whole-story tests** (`test/stories.test.js`): a full war, restarts, a 30-minute Clash API outage (503, 429, 403, timeout), Discord refusing sends, a war that vanishes, clock jumps, a CWL week and a raid weekend, run through the real bot with a fake clock. `STORIES_PRINT=1 node --test test/stories.test.js` prints what would be posted, minute by minute.
 
 ## What's new (2026-12-07)
 
@@ -74,7 +83,7 @@ All `/war` commands follow the live CWL round during league week.
 
 ### What the bot posts by itself (home clan)
 
-None of these ever pings anyone (`allowedMentions` is empty for every message).
+None of these ever pings anyone (`allowedMentions` is empty for every message). Each one starts with a one-line headline (event, time, action) above its card.
 
 | Post | When | Where |
 | --- | --- | --- |
@@ -83,6 +92,7 @@ None of these ever pings anyone (`allowedMentions` is empty for every message).
 | Live attack feed | each poll with new attacks (one batched card, max 15 lines) | `WAR_FEED_CHANNEL_ID` only; off when unset |
 | War report | once when the war or CWL round ends | report channel (as for the matchup) |
 | Raid weekend summary | once, Monday after the weekend ends | report channel |
+| Owner notice | once per problem the bot cannot fix itself, and once when it is fixed | DM to the bot owner (`OWNER_IDS`, or the application owner) |
 
 `WAR_REPORTS=off` turns the matchup, war report and raid weekend summary off. Every post is remembered in `data/` so a restart never repeats one, and a war first seen in the middle of battle day starts its feed from that moment instead of posting everything at once.
 
@@ -94,7 +104,7 @@ Requires Node 20+. Copy `deploy/env.example` to `.env` and fill it in. Never com
 
 ```bash
 npm ci
-npm test            # 129 tests, no network
+npm test            # 158 tests, no network (about a minute: the whole-story runs)
 npm run smoke       # the whole bot against fixtures, no tokens needed
 npm run dryrun      # every slash command once against fixtures, replies printed
 npm run preflight   # is this machine ready? env, data folder, command payload, Discord + Clash API reachability
@@ -112,6 +122,7 @@ The bot needs no privileged intents and no Administrator permission. It only nee
 - **Clash API:** at most 4 requests in flight and about 16 per second; retries with exponential backoff and jitter on 429 (honours `Retry-After`), 5xx, timeouts and network errors; never retries 400/403/404. A 20-second cache and in-flight de-duplication keep a reminder pass cheap.
 - **Maintenance (503):** the bot stops calling for 60 seconds at a time, tells users "in maintenance", logs it once, and recovers by itself.
 - **Outages:** after two failed war polls in a row (maintenance, refused key/IP, no network) the poll backs off 2, 4, 8... poll intervals, at most 15 minutes, and reminders, boards and Clan Games sampling pause until the API answers again.
+- **Owner notices:** a refused key (after 10 minutes), no API answer (after 45 minutes), a private war log (after 30 minutes) or a channel Discord refuses for good (Missing Access/Permissions, Unknown Channel) is DMed to the bot owner once, with the next step, and once when it is fixed. Kept in `settings.json`, so a restart does not repeat it.
 - **Discord:** discord.js reconnects by itself; if the connection is still down after 15 minutes the bot exits with code 1 and systemd starts a clean copy.
 - **Errors to users:** every failure is a short message that says what to do (bad tag, private war log, key not valid for this IP, rate limit, maintenance, network). No stack traces or raw API text.
 - **Storage:** small JSON files in `DATA_DIR`. Each write goes to a temp file, is fsynced, the previous copy is kept as `.bak`, then renamed into place. A file corrupted by a power cut is recovered from `.bak` on start.

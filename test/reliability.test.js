@@ -42,7 +42,8 @@ test('poller: late start posts one alert for the closest threshold, not a burst'
   const p = poller({ wars: [warEndingIn(100)] });
   await p.poll();
   await p.poll();
-  assert.deepEqual(p.sent, ['🚨 War Alert: 120m left']);
+  // The title carries the real time left, not the threshold that triggered it.
+  assert.deepEqual(p.sent, ['🚨 War ends in 1h 40m: 2 attacks left']);
 });
 
 test('poller: an alert that fails to post is retried on the next poll', async () => {
@@ -56,7 +57,7 @@ test('poller: an alert that fails to post is retried on the next poll', async ()
   assert.deepEqual(p.sent, []);
   assert.ok(p.warnings.some((w) => w.includes('Discord 503')));
   await p.poll(); // old code had already marked it sent, so it was lost for good
-  assert.deepEqual(p.sent, ['🚨 War Alert: 120m left']);
+  assert.deepEqual(p.sent, ['🚨 War ends in 1h 40m: 2 attacks left']);
   await p.poll();
   assert.equal(p.sent.length, 1, 'still only once after it succeeds');
 });

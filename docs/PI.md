@@ -177,7 +177,7 @@ The bot also restarts itself if Discord stays disconnected for 15 minutes straig
 
 `data/` holds linked accounts, reminders already sent, base calls, Clan Games baselines, the war tracker (which war posts were already made) and settings. Public game data only, no tokens. Each file is written atomically and keeps a `.bak` copy, so a power cut does not lose it.
 
-Logs stay small: the bot logs a lasting problem (maintenance, a refused key) once, not every poll. To cap the journal on a small SD card anyway, set `SystemMaxUse=100M` in `/etc/systemd/journald.conf` and run `sudo systemctl restart systemd-journald`.
+Logs stay small: the bot logs a lasting problem (maintenance, a refused key) once, not every poll. What only you can fix (a refused key, no internet for 45 minutes, a private war log, a channel the bot may not post in) also reaches you once as a DM from the bot, with the next step; set `OWNER_IDS` so it knows who you are. To cap the journal on a small SD card anyway, set `SystemMaxUse=100M` in `/etc/systemd/journald.conf` and run `sudo systemctl restart systemd-journald`.
 
 ## Updating to the 2026-12-07 version
 

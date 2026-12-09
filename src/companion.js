@@ -3,7 +3,7 @@ const { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } = require('disc
 const { displayTag, normalizeTag } = require('./tags');
 const { playerEmbed, snapshotOf, progressSince, myWarLine } = require('./player');
 const { clanCwlWars, cwlSummary } = require('./cwl');
-const { liveWar } = require('./reminders');
+const { liveWar, whenText } = require('./reminders');
 const { raidSummary } = require('./raids');
 const { donationBoard } = require('./donations');
 const { gamesEmbed } = require('./games');
@@ -126,7 +126,10 @@ async function handleCompanion(interaction, { coc, links, games, calls, config =
         if (!war) return await done(`**${p.clan.name}** is not in a war right now (or its war log is private).`);
         const me = myWarLine(war, p.tag, now());
         if (!me?.inWar) return await done(`**${p.clan.name}** is in ${war.isCwl ? 'CWL' : 'a war'} vs **${war.opponent?.name}**, but **${p.name}** is not in the lineup.`);
-        const time = me.minutesLeft == null ? '' : war.state === 'preparation' ? ' (preparation day)' : `, ends in ${Math.floor(me.minutesLeft / 60)}h ${me.minutesLeft % 60}m`;
+        // Over (by state or by the clock) says so; never "ends in -1h -5m".
+        const time = war.state === 'preparation' ? ' (preparation day)'
+          : war.state === 'warEnded' || (me.minutesLeft != null && me.minutesLeft <= 0) ? ' (war over)'
+            : me.minutesLeft == null ? '' : `, ends in ${Math.floor(me.minutesLeft / 60)}h ${me.minutesLeft % 60}m${whenText(now() + me.minutesLeft * 60e3)}`;
         return await done(`⚔️ **${p.name}** (#${me.mapPosition}) in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name}**${time}\nAttacks left: **${me.left}/${me.apm}** · Stars: **${me.stars}** · Avg destruction: **${me.destruction}%**\nScore: ${war.clan?.stars ?? 0} - ${war.opponent?.stars ?? 0}${SRC}`);
       }
       case 'cwl': {

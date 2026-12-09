@@ -14,15 +14,21 @@ function loadFixture(name, now) {
 const fixtureName = (url) => new URL(url).pathname.replace(/^\/v1\//, '').replace(/%23/g, '').replace(/\//g, '_');
 
 // A fetch() that answers from fixtures. `mutate(name, json)` can change a response; `fail` maps a
-// fixture name to { status, reason } to simulate errors. Records every request (never the headers).
-function fixtureFetch({ now = () => Date.now(), mutate = (n, j) => j, fail = {} } = {}) {
+// fixture name to { status, reason } to simulate errors, or { network: true } for a request that
+// never answers (the client sees a timeout). `serve(name, now)` may answer a request itself (a JSON
+// value), e.g. a war that moves with the fake clock; undefined falls back to the fixture file.
+// Records every request (never the headers).
+function fixtureFetch({ now = () => Date.now(), mutate = (n, j) => j, fail = {}, serve = () => undefined } = {}) {
   const requests = [];
   const impl = async (url, init = {}) => {
     const name = fixtureName(url);
     requests.push({ method: init.method || 'GET', name });
     const res = (status, body) => ({ ok: status < 400, status, headers: { get: () => null }, json: async () => body, text: async () => JSON.stringify(body) });
     const f = typeof fail === 'function' ? fail(name) : fail[name];
+    if (f?.network) throw Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
     if (f) return res(f.status, { reason: f.reason || 'error', message: f.message || '' });
+    const served = serve(name, now());
+    if (served !== undefined) return served === null ? res(404, { reason: 'notFound' }) : res(200, mutate(name, served));
     if (!fs.existsSync(path.join(DIR, `${name}.json`))) return res(404, { reason: 'notFound' });
     return res(200, mutate(name, loadFixture(name, now())));
   };
@@ -30,13 +36,29 @@ function fixtureFetch({ now = () => Date.now(), mutate = (n, j) => j, fail = {} 
   return impl;
 }
 
-function fakeDiscord() {
+// A fake Discord. With `now`, every post and DM is stamped with the fake time. `refuse(kind, id,
+// payload)` may return an error to throw instead of delivering (kind 'channel' or 'dm'), to play
+// Discord outages and missing permissions; refused attempts are kept in `refused`.
+function fakeDiscord({ now = null, refuse = () => null } = {}) {
   const posts = [];
   const dms = [];
+  const refused = [];
+  let n = 0;
+  const at = () => (now ? now() : undefined);
   return {
-    posts, dms,
-    sendTo: async (channelId, payload) => { posts.push({ channelId, payload }); },
-    sendDM: async (userId, content) => { dms.push({ userId, content }); },
+    posts, dms, refused,
+    sendTo: async (channelId, payload) => {
+      const err = refuse('channel', channelId, payload);
+      if (err) { refused.push({ at: at(), kind: 'channel', id: channelId, error: err.message }); throw err; }
+      posts.push({ channelId, payload, at: at() });
+      n += 1;
+      return { id: `m${n}` };
+    },
+    sendDM: async (userId, content) => {
+      const err = refuse('dm', userId, content);
+      if (err) { refused.push({ at: at(), kind: 'dm', id: userId, error: err.message }); throw err; }
+      dms.push({ userId, content, at: at() });
+    },
   };
 }
 

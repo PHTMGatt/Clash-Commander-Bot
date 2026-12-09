@@ -1,6 +1,6 @@
 // Pure war logic: remaining attacks, embeds, and which alert thresholds are due.
 const { EmbedBuilder } = require('discord.js');
-const { brand, COLOR } = require('./style');
+const { brand, COLOR, when, span, headline } = require('./style');
 
 function relTime(isoLike) {
   // CoC times look like 20261116T043000.000Z; Date() cannot parse that directly.
@@ -34,20 +34,35 @@ function listText(remaining, suffix, empty) {
     .join('\n');
 }
 
+// The war state in words a member reads at a glance (the API says inWar, warEnded, ...).
+function stateText(war) {
+  const end = parseTime(war.endTime), start = parseTime(war.startTime);
+  switch (war.state) {
+    case 'preparation': case 'PREPARATION': return `**Preparation day.** Battle starts ${start ? when(start.getTime()) : 'soon'}.`;
+    case 'inWar': case 'IN_WAR': return `**Battle day.** Ends ${end ? when(end.getTime()) : 'soon'}.`;
+    case 'warEnded': case 'WAR_ENDED': return `**War over.** Ended ${end ? when(end.getTime()) : ''}.`.replace(' .', '.');
+    default: return '**No war right now.**';
+  }
+}
+
+const LIVE_STATES = new Set(['preparation', 'inWar', 'warEnded', 'PREPARATION', 'IN_WAR', 'WAR_ENDED']);
+
 function warStatusEmbed(war) {
-  const state = war.state ?? 'UNKNOWN';
+  // No war: say so and what happens next, instead of "0 remaining · everyone has attacked".
+  if (!LIVE_STATES.has(war.state)) {
+    return brand(new EmbedBuilder()
+      .setTitle(`⚔️ War Status: ${war.clan?.name ?? 'Your Clan'}`)
+      .setDescription('**No war right now.** When the next war or CWL round starts, the matchup is posted by itself and alerts follow before it ends.'), 'War Room', { color: COLOR.war });
+  }
   const { apm, remaining, total } = remainingAttacks(war);
-  const timing =
-    state === 'preparation' || state === 'PREPARATION'
-      ? `War starts: ${relTime(war.startTime)}`
-      : `War ends: ${relTime(war.endTime)}`;
+  const battle = war.state === 'inWar' || war.state === 'IN_WAR';
   return brand(new EmbedBuilder()
-    .setTitle(`⚔️ War Status: ${war.clan?.name ?? 'Your Clan'} vs ${war.opponent?.name ?? 'Opponent'}`)
-    .setDescription(`**State:** ${state}\n**${timing}**`)
+    .setTitle(`⚔️ War Status: ${war.clan?.name ?? 'Your Clan'} vs ${war.opponent?.name ?? 'Opponent'}${war.isCwl ? ' (CWL)' : ''}`)
+    .setDescription(`${stateText(war)}${battle && total ? '\n**Do now:** use your attacks. Open bases: /calls.' : ''}`)
     .addFields(
       { name: 'Remaining attacks', value: `${total}`, inline: true },
       { name: 'Attacks per member', value: `${apm}`, inline: true },
-      { name: 'Who still has attacks', value: listText(remaining, 'left', '✅ Everyone has used all attacks.') }
+      { name: 'Who still has attacks', value: listText(remaining, 'left', '✅ Everyone has used all attacks.').slice(0, 1024) }
     ), 'War Room', { color: COLOR.war });
 }
 
@@ -57,12 +72,12 @@ function warStatsEmbed(war) {
   const used = members.reduce((s, m) => s + (Array.isArray(m.attacks) ? m.attacks.length : 0), 0);
   return brand(new EmbedBuilder()
     .setTitle(`🧮 War Stats (latest snapshot): ${war.clan?.name ?? 'Your Clan'} vs ${war.opponent?.name ?? 'Opponent'}`)
-    .setDescription(`**State:** ${war.state ?? 'UNKNOWN'}`)
+    .setDescription(stateText(war))
     .addFields(
       { name: 'Clan stars', value: `${war.clan?.stars ?? 0}`, inline: true },
       { name: 'Destruction', value: `${Number(war.clan?.destructionPercentage ?? 0).toFixed(2)}%`, inline: true },
       { name: 'Attacks used', value: `${used}`, inline: true },
-      { name: 'Missed attacks', value: listText(remaining, 'missed', '✅ No missed attacks (in snapshot).') }
+      { name: 'Missed attacks', value: listText(remaining, 'missed', '✅ No missed attacks (in snapshot).').slice(0, 1024) }
     ), 'War Room', { color: COLOR.war, note: 'last saved snapshot' });
 }
 
@@ -81,6 +96,9 @@ function dueThresholds({ war, clanTag, thresholds, fired, now = Date.now() }) {
   const end = parseTime(war.endTime);
   if (!end) return [];
   const minutesLeft = (end.getTime() - now) / 60000;
+  // Past the end (a clock that runs ahead, or the API still saying inWar for a moment after the
+  // end): an alert now would only tell people to attack in a war that is over.
+  if (minutesLeft <= 0) return [];
   if (!remainingAttacks(war).remaining.length) return [];
   const due = [];
   for (const t of thresholds) {
@@ -93,11 +111,26 @@ function dueThresholds({ war, clanTag, thresholds, fired, now = Date.now() }) {
   return due;
 }
 
-function alertEmbed(war, threshold) {
-  const { remaining } = remainingAttacks(war);
+// The threshold alert: what (war or CWL round ending), when (the real time left, not the threshold
+// that triggered it: a late poll must not say "2h" with 1h 40m left), what to do, then who.
+function alertEmbed(war, opts = {}) {
+  const now = typeof opts === 'object' && opts.now != null ? opts.now : Date.now();
+  const { remaining, total } = remainingAttacks(war);
+  const end = parseTime(war.endTime);
+  const left = end ? span((end.getTime() - now) / 60000) : '?';
+  const what = war.isCwl ? 'CWL round' : 'War';
   return brand(new EmbedBuilder()
-    .setTitle(`🚨 War Alert: ${Math.round(threshold)}m left`)
-    .setDescription(`Time left: ${relTime(war.endTime)}\n\n**Still has attacks:**\n${listText(remaining, 'left', '')}`), 'War Room', { color: COLOR.war });
+    .setTitle(`🚨 ${what} ends in ${left}: ${total} attack${total === 1 ? '' : 's'} left`)
+    .setDescription(`${war.clan?.name ?? 'Us'} vs **${war.opponent?.name ?? 'Opponent'}** ends ${end ? when(end.getTime()) : 'soon'}.\n**Do now:** use your attacks. Open bases: /calls.`)
+    .addFields({ name: `Still to attack (${remaining.length})`, value: listText(remaining, 'left', '✅ Everyone has attacked.').slice(0, 1024) }), 'War Room', { color: COLOR.war });
+}
+
+// The headline of the alert post (what a phone notification shows).
+function alertHeadline(war, now = Date.now()) {
+  const { remaining, total } = remainingAttacks(war);
+  const end = parseTime(war.endTime);
+  const left = end ? span((end.getTime() - now) / 60000) : '?';
+  return headline(`🚨 ${war.isCwl ? 'CWL round' : 'War'} vs ${war.opponent?.name ?? 'the opponent'} ends in ${left}: ${total} attack${total === 1 ? '' : 's'} left (${remaining.length} member${remaining.length === 1 ? '' : 's'}). Attack now.`);
 }
 
 // The War Room board: score, time, attack tracking, who is left and (after the war) who missed.
@@ -110,8 +143,8 @@ function warRoomEmbed(war) {
   const possible = members.length * apm;
   const best = members.map((m) => ({ name: m.name, stars: (m.attacks || []).reduce((s, a) => s + (a.stars || 0), 0), n: (m.attacks || []).length })).filter((m) => m.n).sort((a, b) => b.stars - a.stars).slice(0, 5);
   const e = new EmbedBuilder()
-    .setTitle(`${war.clan?.name ?? 'Clan'} vs ${war.opponent?.name ?? 'Opponent'}`)
-    .setDescription(prep ? `**Preparation day.** War starts ${relTime(war.startTime)}` : ended ? `**War over.** Ended ${relTime(war.endTime)}` : `**Battle day.** Ends ${relTime(war.endTime)}`)
+    .setTitle(`⚔️ War Room: ${war.clan?.name ?? 'Clan'} vs ${war.opponent?.name ?? 'Opponent'}${war.isCwl ? ' (CWL)' : ''}`)
+    .setDescription(stateText(war))
     .addFields(
       { name: 'Score', value: `${war.clan?.stars ?? 0}★ - ${war.opponent?.stars ?? 0}★`, inline: true },
       { name: 'Destruction', value: `${Number(war.clan?.destructionPercentage ?? 0).toFixed(1)}% - ${Number(war.opponent?.destructionPercentage ?? 0).toFixed(1)}%`, inline: true },
@@ -122,4 +155,4 @@ function warRoomEmbed(war) {
   return brand(e, 'War Room', { color: COLOR.war });
 }
 
-module.exports = { warRoomEmbed, parseTime, relTime, remainingAttacks, warStatusEmbed, warStatsEmbed, warId, alertKey, dueThresholds, alertEmbed };
+module.exports = { warRoomEmbed, parseTime, relTime, remainingAttacks, warStatusEmbed, warStatsEmbed, warId, alertKey, dueThresholds, alertEmbed, alertHeadline, stateText };

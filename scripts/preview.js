@@ -77,13 +77,17 @@ function welcome(p) { // 1200x400 welcome card art (text is live text in the emb
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // The small part of Discord markdown the cards use.
-const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/&lt;t:(\d+):R&gt;/g, '<span class="ts">in 1 hour</span>').replace(/\n/g, '<br>');
+// Discord timestamps are drawn as a reader in UTC would see them (mock: Discord shows each reader's own zone).
+const hhmm = (s) => new Date(Number(s) * 1000).toISOString().slice(11, 16);
+const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/&lt;t:(\d+):R&gt;/g, '<span class="ts">in 1 hour</span>').replace(/&lt;t:(\d+):t&gt;/g, (_, x) => `<span class="ts">${hhmm(x)}</span>`).replace(/\n/g, '<br>');
 function card(payload) {
   const e = payload.embeds[0].toJSON ? payload.embeds[0].toJSON() : payload.embeds[0];
   const hex = `#${(e.color ?? 0).toString(16).padStart(6, '0')}`;
   const fields = (e.fields || []).map((f) => `<div class="f${f.inline ? ' in' : ''}"><div class="fn">${md(f.name)}</div><div class="fv">${md(f.value)}</div></div>`).join('');
   const buttons = (payload.components || []).flatMap((r) => r.toJSON().components).map((b, i) => `<span class="btn${i ? ' sec' : ''}">${esc(b.label)}</span>`).join('');
-  return `<div class="msg"><div class="embed" style="--bar:${hex}" data-own="${hex}"><div class="et">${md(e.title || '')}</div>${e.description ? `<div class="ed">${md(e.description)}</div>` : ''}<div class="fs">${fields}</div><div class="ef">${esc(e.footer?.text || '')}</div></div>${buttons ? `<div class="btns">${buttons}</div>` : ''}</div>`;
+  // A post the bot makes by itself carries a one-line headline above the card (what a phone shows).
+  const head = payload.content ? `<div class="who">Clash Commander <span class="app">APP</span></div><div class="mc">${md(payload.content)}</div>` : '';
+  return `<div class="msg">${head}<div class="embed" style="--bar:${hex}" data-own="${hex}"><div class="et">${md(e.title || '')}</div>${e.description ? `<div class="ed">${md(e.description)}</div>` : ''}<div class="fs">${fields}</div><div class="ef">${esc(e.footer?.text || '')}</div></div>${buttons ? `<div class="btns">${buttons}</div>` : ''}</div>`;
 }
 
 async function build() {
@@ -94,6 +98,22 @@ async function build() {
   const app = createApp({ config, log: quiet, now: () => base, sendTo: async () => ({ id: 'x' }), sendDM: async () => {},
     coc: createClient({ token: 'x', clanTag: config.clanTag, fetchImpl: fixtureFetch({ now: () => base }), now: () => base, sleep: async () => {}, minIntervalMs: 0, baseDelayMs: 1 }) });
   const cards = {};
+  // The posts the bot makes by itself, as they land in their channels (fixture war, fixture clock).
+  const { loadFixture, cocTime } = require('../test/helpers/fakes');
+  const war = require('../src/war');
+  const intel = require('../src/intel');
+  const { raidSummary, raidHeadline } = require('../src/raids');
+  const w = loadFixture('clans_2Q82LRL_currentwar', base);
+  const prep = { ...w, state: 'preparation', startTime: cocTime(base + 20 * 3600e3), endTime: cocTime(base + 44 * 3600e3) };
+  const ended = { ...w, state: 'warEnded' };
+  const season = { ...loadFixture('clans_2Q82LRL_capitalraidseasons', base).items[0], state: 'ended' };
+  const clanMembers = loadFixture('clans_2Q82LRL', base).memberList;
+  const posts = [
+    ['war-alerts', { content: war.alertHeadline(w, base), embeds: [war.alertEmbed(w, { now: base })] }],
+    ['war-status', { content: intel.matchupHeadline(prep, base), embeds: [intel.matchupEmbed(prep)] }],
+    ['war-status', { content: intel.reportHeadline(ended), embeds: [intel.reportEmbed(ended)] }],
+    ['raid-weekend', { content: raidHeadline({ season, clanMembers }), embeds: [raidSummary({ season, clanName: 'Iron Wolves', clanMembers, now: base })] }],
+  ];
   try { for (const k of app.boards.KINDS) cards[k] = card(await app.boards.render(k)); } finally { await app.stop().catch(() => {}); fs.rmSync(dataDir, { recursive: true, force: true }); }
 
   const brandDir = path.join(ROOT, 'assets', 'brand');
@@ -129,6 +149,7 @@ body[data-nav=plain] .nav-emoji,body[data-nav=emoji] .nav-plain{display:none}
 .embed{background:#2b2d31;border-left:4px solid var(--bar);border-radius:4px;padding:12px 16px}
 .et{font-weight:700;color:#fff;margin-bottom:6px}.ed{margin-bottom:8px}.fs{display:flex;flex-wrap:wrap;gap:8px 16px}.f{flex:1 1 100%}.f.in{flex:1 1 28%}
 .fn{font-weight:700;font-size:13px;color:#fff}.fv{font-size:14px}.ef{margin-top:10px;font-size:12px;color:#949ba4}.ts{background:#3b3d44;border-radius:3px;padding:0 3px}
+.who{font-weight:600;color:#f2f3f5;margin-bottom:2px}.app{background:#5865f2;color:#fff;font-size:10px;border-radius:3px;padding:1px 4px;vertical-align:middle}.mc{margin-bottom:6px}.chan{font-size:12px;color:#949ba4;margin-bottom:4px}
 .btns{margin-top:8px;display:flex;gap:8px}.btn{background:#5865f2;color:#fff;border-radius:4px;padding:7px 14px;font-weight:600;font-size:14px}.btn.sec{background:#4e5058}
 body[data-density=compact] .f:not(.in):last-child{display:none}
 body[data-art=off] .wart{display:none}.wart{max-width:520px;margin-bottom:8px}
@@ -148,6 +169,8 @@ input{width:100%;font:inherit;background:#101216;color:#dbdee1;border:1px solid 
 <h2>How the new rooms look</h2>
 <div class="server"><div class="side" data-el="nav"><div class="nav-plain">${navHtml(false)}</div><div class="nav-emoji">${navHtml(true)}</div></div>
 <div class="chat"><div><div class="wart" data-el="art">${art(welcome)}</div>${cards.welcome}</div>${cards.warroom}${cards.league}${cards.capital}</div></div>
+<h2>What the bot posts by itself (headline line, then the card)</h2>
+<div class="server"><div class="side"></div><div class="chat">${posts.map(([ch, p]) => `<div><div class="chan"># ${ch}</div>${card(p)}</div>`).join('')}</div></div>
 </div>
 <aside><b>Elements</b>
 ${els.map(([id, name, vars, note]) => `<div class="el" data-id="${id}"><b>${name}</b><small>${note}</small>${vars.map(([v, l], i) => `<button data-set="${id}" data-v="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}<div class="lc"><button data-mark="like" aria-pressed="false">Like</button><button class="chg" data-mark="change" aria-pressed="false">Change</button></div><input placeholder="Note (optional)" aria-label="${name} note"></div>`).join('')}

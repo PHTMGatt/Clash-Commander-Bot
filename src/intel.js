@@ -5,8 +5,10 @@
 //   - the end-of-war report: result, MVPs, missed attacks, best defenders
 // Pure functions, no Discord or API calls; works for regular wars and CWL rounds alike.
 const { EmbedBuilder } = require('discord.js');
-const { brand, COLOR } = require('./style');
-const { relTime, remainingAttacks } = require('./war');
+const { brand, COLOR, when, span, headline } = require('./style');
+const { parseTime, remainingAttacks } = require('./war');
+
+const at = (t) => { const d = parseTime(t); return d ? when(d.getTime()) : 'soon'; };
 
 const starsText = (n) => `${'★'.repeat(Math.max(0, Math.min(3, n)))}${'☆'.repeat(3 - Math.max(0, Math.min(3, n)))}`;
 const pct = (n) => `${Math.round(Number(n) || 0)}%`;
@@ -87,10 +89,27 @@ function feedEmbed(war, attacks) {
   const ours = attacks.filter((a) => a.side === 'us');
   const triples = ours.filter((a) => a.triple).length;
   const e = new EmbedBuilder()
-    .setTitle(`${war.isCwl ? 'CWL ' : ''}War feed: ${war.clan?.name ?? 'Us'} vs ${war.opponent?.name ?? 'Them'}`)
-    .setDescription(`${scoreLine(war)}\n${war.state === 'inWar' ? `Ends ${relTime(war.endTime)}` : 'War over'}\n\n${clip(attacks.map(feedLine), 15, 3600)}`);
+    .setTitle(`⚔️ ${war.isCwl ? 'CWL ' : ''}War feed: ${war.clan?.name ?? 'Us'} vs ${war.opponent?.name ?? 'Them'}`)
+    .setDescription(`${scoreLine(war)}\n${war.state === 'inWar' ? `Ends ${at(war.endTime)}` : 'War over'}\n\n${clip(attacks.map(feedLine), 15, 3600)}`);
   if (ours.length > 1 || triples) e.addFields({ name: 'This update', value: `${ours.length} attack${ours.length === 1 ? '' : 's'} by us · ${triples} triple${triples === 1 ? '' : 's'} · ${attacks.length - ours.length} against us`, inline: false });
   return brand(e, 'War Feed', { color: COLOR.war });
+}
+
+// Feed headline: one attack reads as the attack itself; a batch as a count. Always the score.
+function feedHeadline(war, attacks) {
+  const score = `score ${war.clan?.stars ?? 0}★ to ${war.opponent?.stars ?? 0}★`;
+  if (attacks.length === 1) {
+    const [a] = attacks;
+    const who = a.side === 'us' ? `${a.attacker.name} ${a.stars}★ ${pct(a.destruction)} on #${a.defender.pos ?? '?'}` : `${a.attacker.name} hit our #${a.defender.pos ?? '?'} for ${a.stars}★ ${pct(a.destruction)}`;
+    return headline(`${a.side === 'us' ? (a.triple ? '🌟' : '⚔️') : '🛡️'} ${who} (${attackLabel(a)}) · ${score}`);
+  }
+  const ours = attacks.filter((a) => a.side === 'us');
+  const triples = ours.filter((a) => a.triple).length;
+  const theirs = attacks.length - ours.length;
+  const parts = [];
+  if (ours.length) parts.push(`${ours.length} by us${triples ? ` (${triples} triple${triples === 1 ? '' : 's'})` : ''}`);
+  if (theirs) parts.push(`${theirs} against us`);
+  return headline(`⚔️ ${attacks.length} new attacks vs ${war.opponent?.name ?? 'them'}: ${parts.join(', ')} · ${score}`);
 }
 
 // --- Matchup (war start) -------------------------------------------------------------------------
@@ -145,8 +164,8 @@ function matchupEmbed(war, { heroes = null } = {}) {
   const a = avgTh(ours), b = avgTh(theirs);
   const lean = Math.abs(a - b) < 0.15 ? 'Even on Town Halls.' : a > b ? `We are stronger on paper (avg TH ${a.toFixed(1)} vs ${b.toFixed(1)}).` : `They are stronger on paper (avg TH ${b.toFixed(1)} vs ${a.toFixed(1)}).`;
   const e = new EmbedBuilder()
-    .setTitle(`${war.isCwl ? 'CWL ' : ''}Matchup: ${war.clan?.name ?? 'Us'} vs ${war.opponent?.name ?? 'Them'} (${ours.length}v${theirs.length})`)
-    .setDescription(`${war.state === 'preparation' ? `Preparation day. Battle starts ${relTime(war.startTime)}` : `Battle day. Ends ${relTime(war.endTime)}`}\n${lean}`)
+    .setTitle(`⚔️ ${war.isCwl ? 'CWL ' : ''}Matchup: ${war.clan?.name ?? 'Us'} vs ${war.opponent?.name ?? 'Them'} (${ours.length}v${theirs.length})`)
+    .setDescription(`${war.state === 'preparation' ? `**Preparation day.** Battle starts ${at(war.startTime)}.` : `**Battle day.** Ends ${at(war.endTime)}.`}\n${lean}\n**Do now:** check your first hit below, then claim it with /call.`)
     .addFields(
       { name: `${war.clan?.name ?? 'Us'}`, value: thSpread(ours).slice(0, 1024), inline: true },
       { name: `${war.opponent?.name ?? 'Them'}`, value: thSpread(theirs).slice(0, 1024), inline: true },
@@ -168,6 +187,16 @@ function matchupEmbed(war, { heroes = null } = {}) {
   });
   e.addFields({ name: 'Suggested first hits (mirror unless it is a TH up)', value: clip(lines, 15, 1024) });
   return brand(e, 'War Room', { color: COLOR.war, note: 'suggestions only: the war planner decides' });
+}
+
+function matchupHeadline(war, now = Date.now()) {
+  const n = `${(war.clan?.members || []).length}v${(war.opponent?.members || []).length}`;
+  const what = war.isCwl ? 'CWL round' : 'war';
+  const start = parseTime(war.startTime)?.getTime(), end = parseTime(war.endTime)?.getTime();
+  const timing = war.state === 'preparation'
+    ? (start && start > now ? `battle starts in ${span((start - now) / 60000)}` : 'battle starts now')
+    : (end ? `battle day, ends in ${span((end - now) / 60000)}` : 'battle day');
+  return headline(`⚔️ New ${what} vs ${war.opponent?.name ?? 'an opponent'} (${n}): ${timing}. Check your first hit and /call it.`);
 }
 
 // --- End-of-war report ---------------------------------------------------------------------------
@@ -215,7 +244,7 @@ function reportEmbed(war, { final = true } = {}) {
   const head = ended ? { win: '🏆 Victory', loss: '❌ Defeat', tie: '🤝 Tie' }[r] : '⏳ War in progress';
   const e = new EmbedBuilder()
     .setTitle(`${head}: ${war.clan?.name ?? 'Us'} vs ${war.opponent?.name ?? 'Them'}${war.isCwl ? ' (CWL)' : ''}`)
-    .setDescription(`${scoreLine(war)}\n${ended ? `Ended ${relTime(war.endTime)}` : `Ends ${relTime(war.endTime)}`}${final ? '' : ' · from the last saved poll'}`)
+    .setDescription(`${scoreLine(war)}\n${ended ? `Ended ${at(war.endTime)}` : `Ends ${at(war.endTime)}`}${final ? '' : ' · from the last saved poll'}`)
     .addFields(
       { name: 'Attacks used', value: `${ours.length} of ${possible}`, inline: true },
       { name: 'Triples', value: `${ours.filter((a) => a.triple).length} by us · ${theirs.filter((a) => a.triple).length} by them`, inline: true },
@@ -235,4 +264,11 @@ function reportEmbed(war, { final = true } = {}) {
   return brand(e, 'War Report', { color: r === 'win' && ended ? COLOR.ok : COLOR.war });
 }
 
-module.exports = { classifyAttacks, attackLabel, feedLine, feedEmbed, newAttacksSince, maxOrder, mirrorPlan, matchupEmbed, thSpread, result, mvps, defenders, reportEmbed, starsText };
+function reportHeadline(war, { final = true } = {}) {
+  const r = result(war);
+  const { total } = remainingAttacks(war);
+  const head = { win: '🏆 Victory', loss: '❌ Defeat', tie: '🤝 Tie' }[r];
+  return headline(`${head} vs ${war.opponent?.name ?? 'the opponent'}${war.isCwl ? ' (CWL)' : ''}: ${war.clan?.stars ?? 0}★ to ${war.opponent?.stars ?? 0}★, ${pct(war.clan?.destructionPercentage)} to ${pct(war.opponent?.destructionPercentage)}. ${total ? `${total} attack${total === 1 ? '' : 's'} missed.` : 'No attacks missed.'}${final ? '' : ' (From the last poll before the war left the API.)'}`);
+}
+
+module.exports = { classifyAttacks, attackLabel, feedLine, feedEmbed, feedHeadline, newAttacksSince, maxOrder, mirrorPlan, matchupEmbed, matchupHeadline, thSpread, result, mvps, defenders, reportEmbed, reportHeadline, starsText };

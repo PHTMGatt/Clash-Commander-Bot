@@ -3,6 +3,7 @@
 const { myWarLine } = require('./player');
 const { clanCwlWars } = require('./cwl');
 const { raidLine, minutesLeft: raidMinutesLeft } = require('./raids');
+const { span } = require('./style');
 
 const keyOf = (tag, war, t) => `me:${tag}:${war.startTime || war.preparationStartTime || 'x'}:${t}`;
 
@@ -47,13 +48,13 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
             if (!warByClan.has(p.clan.tag)) warByClan.set(p.clan.tag, await liveWar(coc, p.clan.tag));
             const war = warByClan.get(p.clan.tag);
             const me = war && myWarLine(war, p.tag, now());
-            if (!me?.inWar || war.state !== 'inWar' || me.left === 0 || me.minutesLeft == null) continue;
+            // minutesLeft <= 0: the war is over by the clock (the API can say inWar for a moment after the end).
+            if (!me?.inWar || war.state !== 'inWar' || me.left === 0 || me.minutesLeft == null || me.minutesLeft <= 0) continue;
             const due = thresholds.filter((t) => me.minutesLeft <= t && !fired.has(keyOf(p.tag, war, t)));
             if (!due.length) continue;
             due.forEach((t) => fired.add(keyOf(p.tag, war, t)));
-            const h = Math.floor(me.minutesLeft / 60), m = me.minutesLeft % 60;
             try {
-              await sendDM(user.id, `⚔️ **${p.name}**: ${me.left} attack${me.left === 1 ? '' : 's'} left in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name ?? '?'}**, ends in ${h}h ${m}m${whenText(now() + me.minutesLeft * 60e3)}.`);
+              await sendDM(user.id, `⚔️ **${p.name}**: ${me.left} attack${me.left === 1 ? '' : 's'} left in ${war.isCwl ? 'CWL' : 'war'} vs **${war.opponent?.name ?? '?'}**, ends in ${span(me.minutesLeft)}${whenText(now() + me.minutesLeft * 60e3)}.`);
               sent += 1;
             } catch (e) {
               if (permanentDm(e)) { log.warn(`Reminder not delivered: user ${user.id} does not accept DMs from the bot.`); dirty = true; continue; }
@@ -84,7 +85,7 @@ function createReminders({ coc, links, sendDM, fired, saveFired = () => {}, thre
         if (!due.length) return 0;
         due.forEach((t) => fired.add(raidKey(p.tag, season, t)));
         try {
-          await sendDM(user.id, `🏰 **${p.name}**: ${me.left} raid attack${me.left === 1 ? '' : 's'} left in **${p.clan.name}**'s raid weekend, ends in ${Math.floor(mins / 60)}h ${mins % 60}m${whenText(now() + mins * 60e3)}.`);
+          await sendDM(user.id, `🏰 **${p.name}**: ${me.left} raid attack${me.left === 1 ? '' : 's'} left in **${p.clan.name}**'s raid weekend, ends in ${span(mins)}${whenText(now() + mins * 60e3)}.`);
           return 1;
         } catch (e) {
           if (permanentDm(e)) { log.warn(`Raid reminder not delivered: user ${user.id} does not accept DMs from the bot.`); dirty = true; return 0; }
