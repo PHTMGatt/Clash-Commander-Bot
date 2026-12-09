@@ -125,7 +125,8 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
     }
 
     out('\nBackground pass (what the bot does by itself every poll):');
-    for (const p of discord.posts) out(show(`→ channel ${p.channelId}: ${p.payload.embeds?.[0]?.toJSON?.().title ?? JSON.stringify(p.payload).slice(0, 80)}`));
+    // As the channel shows it: the headline (message text, what a phone notification shows), then the card.
+    for (const p of discord.posts) out(show(`→ channel ${p.channelId}:${p.payload.content ? `\n${p.payload.content}` : ''}\n${readable({ replies: [{ embeds: p.payload.embeds || [] }] })}`));
     for (const d of discord.dms) out(show(`→ DM: ${d.content}`));
     line(discord.posts.length >= 7, 'the alert poll, /war status|stats and the four /panel boards posted to channels');
     line(state.locked === false && state.deleted === 3, '/lockdown, /unlock and /cleanup acted on the (fake) channel');
@@ -135,14 +136,37 @@ async function runDryRun({ out = console.log, verbose = true } = {}) {
     out('\nWar posts the bot makes by itself (fixture war):');
     const intel = require('../src/intel');
     const war = JSON.parse(fs.readFileSync(path.join(dataDir, 'war_snapshot.json'), 'utf8'));
+    const { alertEmbed, alertHeadline } = require('../src/war');
+    const { raidSummary, raidHeadline } = require('../src/raids');
+    const { loadFixture } = require('../test/helpers/fakes');
+    const { overLimits } = require('../src/style');
+    const { cocTime } = require('../test/helpers/fakes');
+    // A real preparation day: battle starts in 20 hours (the fixture war is already on battle day).
+    const prep = { ...war, state: 'preparation', startTime: cocTime(now() + 20 * 3600e3), endTime: cocTime(now() + 44 * 3600e3) };
+    const fresh = intel.newAttacksSince(war, 3);
+    const ended = { ...war, state: 'warEnded' };
+    const season = { ...loadFixture('clans_2Q82LRL_capitalraidseasons', base).items[0], state: 'ended' };
+    const clanMembers = loadFixture('clans_2Q82LRL', base).memberList;
+    // [label, headline (message text), card, expected]
     const cards = [
-      ['matchup at war start', intel.matchupEmbed({ ...war, state: 'preparation' }), /Matchup: Iron Wolves vs Night Raiders/],
-      ['live feed card', intel.feedEmbed(war, intel.newAttacksSince(war, 3)), /War feed: Iron Wolves vs Night Raiders[\s\S]*(fresh|cleanup)/],
-      ['end-of-war report', intel.reportEmbed({ ...war, state: 'warEnded' }), /Victory: Iron Wolves vs Night Raiders[\s\S]*MVPs[\s\S]*Missed attacks/],
+      ['matchup at war start', intel.matchupHeadline(prep, now()), intel.matchupEmbed(prep), /^⚔️ New war vs Night Raiders[\s\S]*Matchup: Iron Wolves vs Night Raiders[\s\S]*Do now/],
+      ['live feed card', intel.feedHeadline(war, fresh), intel.feedEmbed(war, fresh), /new attacks[\s\S]*War feed: Iron Wolves vs Night Raiders[\s\S]*(fresh|cleanup)/],
+      ['threshold alert', alertHeadline(war, now()), alertEmbed(war, { now: now() }), /^🚨 War vs Night Raiders ends in[\s\S]*Do now[\s\S]*Still to attack/],
+      ['end-of-war report', intel.reportHeadline(ended), intel.reportEmbed(ended), /^🏆 Victory vs Night Raiders[\s\S]*Victory: Iron Wolves vs Night Raiders[\s\S]*MVPs[\s\S]*Missed attacks/],
+      ['raid weekend summary (Monday)', raidHeadline({ season, clanMembers }), raidSummary({ season, clanName: 'Iron Wolves', clanMembers, now: now() }), /^🏰 Raid weekend over[\s\S]*Raid weekend results: Iron Wolves/],
     ];
-    for (const [label, embed, expect] of cards) {
-      const t = readable({ replies: [{ embeds: [embed] }] });
-      line(expect.test(t), label, verbose ? show(t) : '');
+    for (const [label, head, embed, expect] of cards) {
+      const t = `${head}\n${readable({ replies: [{ embeds: [embed] }] })}`;
+      const fits = overLimits({ content: head, embeds: [embed] });
+      line(expect.test(t) && !fits.length, label, verbose ? show(t) : fits.join('; '));
+    }
+
+    // What only the bot owner gets: one DM per problem the bot cannot fix itself, and one when fixed.
+    out('\nOwner notices (DM to the bot owner, once per problem):');
+    const { PROBLEMS } = require('../src/notices');
+    for (const [kind, p] of Object.entries(PROBLEMS)) {
+      const text = p.text(p.after / 60e3);
+      line(/\*\*Do this:\*\*/.test(text) && text.length <= 2000, `owner notice: ${kind}`, verbose ? show(`${text}\nwhen fixed: ${p.fixed}`) : '');
     }
 
     const missing = commandPaths(app.definitions).filter((p) => !seen.has(p));

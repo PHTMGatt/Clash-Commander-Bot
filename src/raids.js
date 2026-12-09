@@ -1,8 +1,10 @@
 // Clan Capital raid weekend: summary for any clan, and who still has attacks.
 // Source: GET /clans/{tag}/capitalraidseasons (official API). Pure functions, no Discord calls.
 const { EmbedBuilder } = require('discord.js');
-const { parseTime, relTime } = require('./war');
-const { brand, COLOR } = require('./style');
+const { parseTime } = require('./war');
+const { brand, COLOR, when, headline } = require('./style');
+
+const at = (t) => { const d = parseTime(t); return d ? when(d.getTime()) : 'soon'; };
 
 const BASE_ATTACKS = 5; // every member gets 5; a 6th (bonus) is earned by finishing a district
 
@@ -23,7 +25,7 @@ function minutesLeft(season, now = Date.now()) {
 
 // clanMembers (optional): the clan's memberList, to name who has not raided at all yet.
 function raidSummary({ season, clanName, playerTag, clanMembers = [], now = Date.now() }) {
-  const e = new EmbedBuilder().setTitle(`🏰 Raid weekend: ${clanName || 'Clan'}`);
+  const e = new EmbedBuilder().setTitle(`🏰 Raid weekend${season && season.state !== 'ongoing' ? ' results' : ''}: ${clanName || 'Clan'}`);
   if (!season) return brand(e.setDescription('No raid weekend found for this clan yet.'), 'Clan Capital', { color: COLOR.capital });
   const live = season.state === 'ongoing';
   const raiders = [...(season.members || [])].sort((a, b) => (b.capitalResourcesLooted || 0) - (a.capitalResourcesLooted || 0));
@@ -32,7 +34,7 @@ function raidSummary({ season, clanName, playerTag, clanMembers = [], now = Date
   const raidedTags = new Set(raiders.map((m) => m.tag));
   const notYet = clanMembers.filter((m) => !raidedTags.has(m.tag));
 
-  e.setDescription(live ? `**Live.** Ends ${relTime(season.endTime)}` : `**Ended** ${relTime(season.endTime)}`)
+  e.setDescription(live ? `**Live.** Ends ${at(season.endTime)}.${withLeft.length || notYet.length ? '\n**Do now:** use your raid attacks.' : ''}` : `**Over.** Ended ${at(season.endTime)}.`)
     .addFields(
       { name: 'Capital gold looted', value: fmt(season.capitalTotalLoot), inline: true },
       { name: 'Raids completed', value: fmt(season.raidsCompleted), inline: true },
@@ -69,4 +71,12 @@ function raidSummary({ season, clanName, playerTag, clanMembers = [], now = Date
   return brand(e, 'Clan Capital', { color: COLOR.capital, note: !live && clanMembers.length ? 'member list as of today' : '' });
 }
 
-module.exports = { raidLine, raidSummary, minutesLeft, BASE_ATTACKS };
+// The headline of the weekend summary post (what a phone notification shows).
+function raidHeadline({ season, clanMembers = [] }) {
+  const raiders = season?.members || [];
+  const unused = raiders.reduce((s, m) => s + Math.max(0, (m.attackLimit ?? BASE_ATTACKS) + (m.bonusAttackLimit ?? 0) - (m.attacks ?? 0)), 0);
+  const who = clanMembers.length ? `${raiders.filter((m) => clanMembers.some((c) => c.tag === m.tag)).length} of ${clanMembers.length} members raided` : `${raiders.length} raider${raiders.length === 1 ? '' : 's'}`;
+  return headline(`🏰 Raid weekend over: ${fmt(season?.capitalTotalLoot)} capital gold looted, ${who}. ${unused ? `${unused} attack${unused === 1 ? '' : 's'} left unused.` : 'No attacks left unused.'}`);
+}
+
+module.exports = { raidLine, raidSummary, raidHeadline, minutesLeft, BASE_ATTACKS };

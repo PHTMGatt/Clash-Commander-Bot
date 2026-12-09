@@ -132,7 +132,9 @@ test('tracker: matchup once at prep, feed of new attacks only, report once, noth
   const prep = war('preparation', { clan: { ...war().clan, members: war().clan.members.map((m) => ({ ...m, attacks: [] })) }, opponent: { ...war().opponent, members: war().opponent.members.map((m) => ({ ...m, attacks: [] })) } });
   await tr.observe(prep);
   await tr.observe(prep);
-  assert.deepEqual(posts.map((p) => p.title), ['Matchup: Iron Wolves vs Night Raiders (3v3)']);
+  assert.deepEqual(posts.map((p) => p.title), ['⚔️ Matchup: Iron Wolves vs Night Raiders (3v3)']);
+  // The headline (phone notification): event, timing and the action, without Discord formatting.
+  assert.match(posts[0].payload.content, /^⚔️ New war vs Night Raiders \(3v3\): battle starts (in .+|now)\. Check your first hit and \/call it\.$/);
   assert.match(text(posts[0].payload.embeds[0]), /Heroes \(avg total levels per player\): Iron Wolves 50 · Night Raiders 50/); // builder base heroes ignored
   assert.deepEqual(posts[0].payload.allowedMentions, { parse: [] });
 
@@ -382,9 +384,11 @@ test('tracker: a report channel that refuses posts never blocks the live feed', 
     sendTo: async (c, p) => { if (c === 'reports') throw new Error('Missing Access'); posts.push(c); } });
   const prep = war('preparation', { clan: { ...war().clan, members: war().clan.members.map((m) => ({ ...m, attacks: [] })) }, opponent: { ...war().opponent, members: war().opponent.members.map((m) => ({ ...m, attacks: [] })) } });
   await assert.rejects(tr.observe(prep)); // the matchup failed: reported to the poller, retried next poll
-  await assert.rejects(tr.observe(war()));
+  // Six hours into battle day the matchup is stale and dropped (no "plan your first hit" by then);
+  // the attacks still reach the feed channel.
+  await tr.observe(war());
   assert.deepEqual(posts, ['feed'], 'the attacks still reach the feed channel');
-  await assert.rejects(tr.observe(war()));
+  await tr.observe(war());
   assert.deepEqual(posts, ['feed'], 'and are not posted twice');
 });
 

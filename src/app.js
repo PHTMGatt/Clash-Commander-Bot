@@ -14,7 +14,8 @@ const { readJsonSafe, writeJsonAtomic } = require('./store');
 const { createOnboarding } = require('./onboarding');
 const { createBoards } = require('./boards');
 const { createWarTracker } = require('./tracker');
-const { raidSummary } = require('./raids');
+const { raidSummary, raidHeadline } = require('./raids');
+const { createNotices } = require('./notices');
 const { parseTime } = require('./war');
 const { displayTag } = require('./tags');
 
@@ -24,7 +25,7 @@ const RAID_CHECK_MS = 30 * 60e3;
 
 // deps: { config, coc, sendTo(channelId, payload), sendDM(userId, content), editMessage?, gateway?, log?, now? }
 // gateway(): true while the Discord connection is up (recorded in the heartbeat for `npm run health`).
-function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, gateway = null, log = console, now = () => Date.now() }) {
+function createApp({ config, coc, sendTo: rawSendTo, sendDM, editMessage = async () => {}, gateway = null, log = console, now = () => Date.now() }) {
   fs.mkdirSync(config.dataDir, { recursive: true });
   const file = (name) => path.join(config.dataDir, name);
 
@@ -32,6 +33,11 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
   const settings = { alertsEnabled: true, ...(readJsonSafe(settingsFile, {}, { log }) || {}) };
   const state = { alertsEnabled: settings.alertsEnabled !== false };
   const saveSettings = (patch) => writeJsonAtomic(settingsFile, Object.assign(settings, patch));
+
+  // What the bot cannot fix by itself goes to the bot owner once, by DM (see notices.js). Every
+  // channel post goes through guardSend, so a channel Discord refuses for good is reported once.
+  const notices = createNotices({ ownerIds: () => config.ownerIds || [], sendDM, settings, saveSettings, log, now });
+  const sendTo = notices.guardSend(rawSendTo);
 
   const links = createLinks(file('links.json'));
   const games = createGamesTracker(file('games.json'), { schedule: config.gamesSchedule, log });
@@ -97,7 +103,8 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
     const end = parseTime(season.endTime);
     if (!end || t - end.getTime() > 36 * HOUR) { saveSettings({ raidReported: season.startTime }); return 0; }
     const clan = await coc.clan(home).catch(() => null);
-    await sendTo(config.reportChannelId, { embeds: [raidSummary({ season, clanName: clan?.name, clanMembers: clan?.memberList || [], now: t })], allowedMentions: { parse: [] } });
+    const clanMembers = clan?.memberList || [];
+    await sendTo(config.reportChannelId, { content: raidHeadline({ season, clanMembers }), embeds: [raidSummary({ season, clanName: clan?.name, clanMembers, now: t })], allowedMentions: { parse: [] } });
     saveSettings({ raidReported: season.startTime });
     return 1;
   }
@@ -122,6 +129,8 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
     ticking = (async () => {
       try {
         await pollWar();
+        // A problem only the owner can fix (refused key, private war log, no network for long): told once.
+        if (config.cocToken && config.clanTag) await notices.fromPoll(pollWar.trouble()).catch((e) => log.warn('Owner notice failed:', e.message));
         // While the API is down for everyone (maintenance, refused key/IP, no network) the other jobs
         // would only queue failing calls and timeouts; they resume with the first good war poll.
         if (config.cocToken && !pollWar.outage()) {
@@ -143,7 +152,7 @@ function createApp({ config, coc, sendTo, sendDM, editMessage = async () => {}, 
 
   const ctx = { config, coc, state, sendTo, links, games, calls, saveSettings, now, boards, tracker };
   return {
-    state, links, games, calls, tick, boards, onboarding, tracker, raidWeekendReport,
+    state, links, games, calls, tick, boards, onboarding, tracker, raidWeekendReport, notices,
     // Buttons and modals (onboarding). Unknown ids are ignored; errors never escape.
     handleComponent: (interaction) => onboarding.handle(interaction).catch((e) => { log.error('Component failed:', e); return true; }),
     definitions: commands.definitions,
