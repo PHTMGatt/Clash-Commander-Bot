@@ -317,4 +317,31 @@ test('story f: a raid weekend: two reminder DMs, then one summary on Monday', as
   });
 });
 
+// ---- (g) a power cut takes the Pi and the router down together -------------------------------------------
+
+// The Pi boots in about a minute; the router takes much longer, so the bot starts again with no network,
+// in the last hours of the war. The poller backs off while the network is gone, but within three hours of
+// a known war end it must wait at most two poll intervals, or the 30-minute alert can be lost. That war
+// end has to survive the restart: it is on disk (the tracker), not only in the poller's memory.
+// Return times the old code failed: 9 and 10 lost the alert, 20 and 25 posted it 8-14 minutes late. Under
+// about 6 minutes before the end the alert can be lost by design (one two-interval wait runs past the end).
+for (const back of [25, 20, 10, 9]) {
+  test(`story g: power cut 80 minutes before the end, Pi back first, network back ${back} min before the end: the 30-minute alert still goes out`, async () => {
+    const war = regularWar();
+    const from = war.end - 80 * MIN, to = war.end - back * MIN;
+    await story(`g ${back}`, { ref: war.end, t0: war.end - 14 * HOUR, serve: serveWar(war), apiDown: (t) => (t >= from && t < to ? { network: true } : null) }, async (w) => {
+      let cut = false;
+      await w.runUntil(war.end + 2 * HOUR, { each: async (t) => { if (!cut && t >= from) { cut = true; await w.restart(3 * MIN); } } });
+      w.events.push({ at: from, text: 'power cut: Pi and router off' }, { at: to, text: 'router back: network answers again' });
+      const rows = S.transcript(w);
+      const where = S.render(w, { ref: war.end }).join('\n');
+      const alerts = of(rows, 'alert');
+      const thirty = alerts.find((a) => bucket(S.minutesIn(a.text), WAR_ALERTS) === 30);
+      assert.ok(thirty, `the 30-minute alert was lost\n${where}`);
+      assert.ok(thirty.at >= to && thirty.at <= to + 7 * MIN, `30-minute alert ${Math.round((thirty.at - to) / MIN)} min after the network came back\n${where}`);
+      assertStory(w, war, { matchups: 0, owner: of(rows, 'owner-problem').length ? rows.filter((r) => r.to === 'DM owner').map((r) => r.kind) : [] }, `story g ${back}`);
+    });
+  });
+}
+
 module.exports = { regularWar, serveWar, MON };

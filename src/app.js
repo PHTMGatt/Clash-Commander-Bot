@@ -55,6 +55,7 @@ function createApp({ config, coc, sendTo: rawSendTo, sendDM, editMessage = async
   const alertsFile = file('alerts_sent.json');
   const pollWar = createWarPoller({
     config, coc, state, sendTo, log, now, tracker,
+    knownEnd: () => tracker.knownEnd(),
     saveSnapshot: (war) => writeJsonAtomic(snapshotFile, war),
     fired: loadFired(alertsFile),
     saveFired: (fired) => saveFired(alertsFile, fired),
