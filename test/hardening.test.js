@@ -374,6 +374,32 @@ test('poller: maintenance is reported once, not every poll, and shown in /status
   assert.deepEqual([state.lastPoll.ok, state.lastPoll.error], [false, 'game maintenance']);
 });
 
+test('poller: the near-end backoff counts from the poll start and knows the war end right after a restart', async () => {
+  const MIN = 60e3;
+  const end = Date.UTC(2026, 11, 10, 20, 0);
+  const run = async (knownEnd) => {
+    let t = end - 60 * MIN;
+    const poll = createWarPoller({
+      config: { cocToken: 's', clanTag: '%23A', alertMinutes: [30], pollSeconds: 180 }, state: { alertsEnabled: true },
+      sendTo: async () => {}, saveSnapshot: () => {}, log: { warn: () => {} }, now: () => t, knownEnd,
+      // Each failed call takes 40 s of client retries before it gives up (timeouts move the clock).
+      coc: { currentWar: async () => { t += 40e3; throw Object.assign(new Error('Clash API unreachable (timeout)'), { status: -1 }); } },
+    });
+    const starts = [];
+    for (let tick = 0; tick < 6; tick += 1) { t = end - 60 * MIN + tick * 3 * MIN; const { resumeAt } = poll.backoff(); if (t >= resumeAt) starts.push(t); await poll(); }
+    return { starts: starts.map((x) => (x - (end - 60 * MIN)) / MIN), backoff: poll.backoff() };
+  };
+  // War end known from disk (restart within 3 hours of the end): waits are two intervals, from the start.
+  const known = await run(() => end);
+  assert.deepEqual(known.starts, [0, 3, 9, 15]);
+  // Unknown end (fresh install, or the old restart bug): the backoff grows past two intervals.
+  const unknown = await run(() => 0);
+  assert.deepEqual(unknown.starts, [0, 3, 9]);
+  // A broken knownEnd never stops the poller.
+  const broken = await run(() => { throw new Error('disk'); });
+  assert.deepEqual(broken.starts, [0, 3, 9]);
+});
+
 test('index: no token in the source tree, and the entry point exits with a config code when DISCORD_TOKEN is missing', () => {
   const { spawnSync } = require('node:child_process');
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'src', 'index.js')], { env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, DATA_DIR: tmp(), DOTENV_CONFIG_PATH: path.join(tmp(), 'none.env') }, cwd: tmp(), encoding: 'utf8', timeout: 20000 });
